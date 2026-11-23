@@ -257,7 +257,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 31;
+const SERVER_BUILD = 32;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -1367,6 +1367,7 @@ function TEMPLATE() {
     '#   טו-יח        ← מט"ו עד י"ח',
     '#   כ כסלו       ← רק בכ\' כסלו',
     '#   יג 18:00-21:00  |  יג מ-18:00  |  יג עד 12:00  |  18:00-21:00 (כל יום)',
+    '#   [א-ה]  ← רק בימים ראשון עד חמישי.  גם: [חול]  [שבת]  [ב,ה]  [שישי-שבת]  [א-ה] 18:00-20:00',
     '# הודעה בלי שורת תאריך – מוצגת כל יום.',
     '# כשיש שעה – התאריך הוא של היום עצמו, כולל הערב שאחריו.',
     '# כשהודעות מופיעות בשתי משבצות: [ימין] או [שמאל] בשורת התאריך, למשל: יג [ימין]',

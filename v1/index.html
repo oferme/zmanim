@@ -1032,6 +1032,23 @@ function parseDateLine(line){
   }
   return days.size ? {days, months} : null;
 }
+// ימים בשבוע: "[א-ה]", "[ראשון-חמישי]", "[חול]", "[ב,ה]", "[שבת]" (ז = שבת), או בלי סוגריים: "ימים א-ה", "ראשון עד חמישי"
+const WD_NAMES = {'ראשון':0,'שני':1,'שלישי':2,'רביעי':3,'חמישי':4,'שישי':5,'שבת':6,'מוצש':6};
+const WD_LET = {'א':0,'ב':1,'ג':2,'ד':3,'ה':4,'ו':5,'ז':6};
+function parseWeekdays(str, lettersOk){
+  const toks = str.replace(/[׳״'"`]/g,'').replace(/\s+עד\s+/g,'-').replace(/[,،;]/g,' ').replace(/(^|\s)ו(?=\S)/g,' ').replace(/\s*[-–]\s*/g,'-').trim().split(/\s+/).filter(Boolean);
+  if(!toks.length) return null;
+  const one = t => t in WD_NAMES ? WD_NAMES[t] : t.replace(/^יום/,'') in WD_NAMES ? WD_NAMES[t.replace(/^יום/,'')] : (lettersOk && t in WD_LET) ? WD_LET[t] : -1;
+  const set = new Set();
+  for(const t of toks){
+    if(t === 'יום' || t === 'ימים' || t === 'ימי') continue;
+    if(t === 'חול'){ [0,1,2,3,4,5].forEach(d => set.add(d)); continue; }
+    const rg = t.split('-');
+    if(rg.length === 2){ const a = one(rg[0]), b = one(rg[1]); if(a < 0 || b < 0 || b < a) return null; for(let d = a; d <= b; d++) set.add(d); continue; }
+    const d = one(t); if(d < 0) return null; set.add(d);
+  }
+  return set.size ? set : null;
+}
 // שורת "מתי": תאריכים ו/או שעות. למשל: "יג 18:00-20:00", "יג מ-18:00", "עד 20:00", "21:00-23:00"
 const T_RE = '(\\d{1,2}:\\d{2})';
 const hm2 = t => t.padStart(5,'0');
@@ -1040,19 +1057,29 @@ function parseWhen(line, allowEmpty){
   if((m = s.match(/\[\s*(ימין|שמאל|למטה|תחתון)\s*\]/))){ side = m[1] === 'ימין' ? 'R' : m[1] === 'שמאל' ? 'L' : 'B'; s = s.replace(m[0],' '); }
   // [מסך 2] / [מסך ראשי] – ההודעה רק במסך הזה
   if((m = s.match(/\[\s*מסך\s*(2|1|ראשי|שני|תמונה)\s*\]/))){ scr = /2|שני|תמונה/.test(m[1]) ? 2 : 1; s = s.replace(m[0],' '); }
+  // ימים בשבוע: [א-ה] / [חול] / [ראשון-חמישי], או "ימים א-ה" בלי סוגריים
+  let wd = null;
+  if((m = s.match(/\[\s*([^\]]+?)\s*\]/)) && (wd = parseWeekdays(m[1], true))) s = s.replace(m[0],' ');
+  else if((m = s.match(/\s(?:ימים|ימי|יום)\s+([א-ת]+(?:\s*(?:[-–,]|עד)\s*[א-ת]+)*)/)) && (wd = parseWeekdays(m[1], true))) s = s.replace(m[0],' ');
   if((m = s.match(new RegExp(T_RE + '\\s*[-–]\\s*' + T_RE)))){ from = hm2(m[1]); to = hm2(m[2]); s = s.replace(m[0],' '); }
   if((m = s.match(new RegExp('\\s(?:מ|החל מ|משעה|מהשעה)\\s*-?\\s*(?:שעה\\s*)?' + T_RE)))){ from = hm2(m[1]); s = s.replace(m[0],' '); }
   if((m = s.match(new RegExp('\\sעד\\s*(?:שעה|השעה)?\\s*' + T_RE)))){ to = hm2(m[1]); s = s.replace(m[0],' '); }
-  const rest = s.trim();
-  if(!rest) return (from || to || side || scr || allowEmpty) ? {days:null, months:null, from, to, side, scr} : null;
+  let rest = s.trim();
+  if(!wd && rest && (wd = parseWeekdays(rest, false))) rest = '';   // "ראשון עד חמישי" בלי סוגריים (רק שמות מלאים – אותיות לבד הן תאריך עברי)
+  if(!rest) return (from || to || side || scr || wd || allowEmpty) ? {days:null, months:null, from, to, side, scr, wd} : null;
   const d = parseDateLine(rest);
-  return d ? {days:d.days, months:d.months, from, to, side, scr} : null;
+  return d ? {days:d.days, months:d.months, from, to, side, scr, wd} : null;
 }
 // האם "מתי" מתקיים עכשיו. עם שעות – התאריך הוא של היום האזרחי (כולל הערב שאחריו)
 function whenNow(w, H, Hday, now){
   if(!w) return true;
   const timed = !!(w.from || w.to), D = timed ? Hday : H;
   if(w.days && !(D && w.days.has(D.hd) && (!w.months || w.months.has(D.hm)))) return false;
+  if(w.wd){   // ימים בשבוע. בלי שעות – היום מתחלף בשקיעה (שישי בערב = שבת), כמו התאריך העברי
+    let dow = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(nowParts().dow);
+    if(!timed && H && Hday && H.hd !== Hday.hd) dow = (dow + 1) % 7;
+    if(!w.wd.has(dow)) return false;
+  }
   if(!timed) return true;
   const f = w.from || '00:00', t = w.to || '24:00';
   return f <= t ? (now >= f && now < t) : (now >= f || now < t);   // תומך גם בטווח שעובר חצות
