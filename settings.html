@@ -817,7 +817,7 @@ function zoomCard(z){
       <label class="cap" style="margin-top:10px">לדלג על סרטונים שבשם שלהם מופיע (לא חובה)</label><input type="text" class="field zsk" placeholder="למשל: לא ערוך, פרומו">
       <div class="row" style="margin-top:6px"><div class="lbl"><b>רק הדף היומי של היום</b><small>לשיעור בדף היומי: בוחר רק סרטון שבשם שלו מופיע הדף של היום (למשל "בכורות מז"), כדי לא להציג את השיעור של מחר שכבר עלה. לשיעור אחר – להשאיר כבוי.</small></div><label class="sw"><input type="checkbox" class="zdaf"><span></span></label></div>
     </div>
-    <div><label class="cap">ימים</label><div class="seg zds"></div></div>
+    <div><label class="cap">ימים</label><div class="seg zds"></div><p class="hint" style="margin-top:4px">שבוע בלי שיעור? מורידים את הסימון מכל הימים – השיעור נשמר ולא יופעל עד שמסמנים שוב.</p></div>
     <div class="two"><div><label class="cap">מהשעה</label><input class="field zt" type="time" dir="ltr"></div><div><label class="cap">עד השעה</label><input class="field ze" type="time" dir="ltr"></div></div>
     <div class="row"><div class="lbl"><b>להציג בהודעות</b><small>בימים של השיעור, מהבוקר ועד סוף השיעור</small></div><label class="sw"><input type="checkbox" class="zm"><span></span></label></div>
     <div class="zmBox" hidden>
@@ -857,7 +857,7 @@ function zoomCard(z){
   q('.ze').addEventListener('change', e => { z.e = e.target.value; changed(); });
   q('.del').addEventListener('click', () => { S.zoom = S.zoom.filter(x => x !== z); d.remove(); syncLive(); changed(); });
   syncType();
-  return collapsible(d, () => [z.title || 'שיעור', [({zoom:'זום', youtube:'יוטיוב', web:'אתר'})[z.type], daysTxt(z.ds), z.t, z.msg ? 'בהודעות' + (SCR_TXT[z.msgScr || ''] ? ' (' + SCR_TXT[z.msgScr] + ')' : '') : ''].filter(Boolean).join(' · ')]);
+  return collapsible(d, () => [z.title || 'שיעור', [({zoom:'זום', youtube:'יוטיוב', web:'אתר'})[z.type], z.ds.length ? daysTxt(z.ds) : 'מושהה (אין ימים)', z.t, z.msg ? 'בהודעות' + (SCR_TXT[z.msgScr || ''] ? ' (' + SCR_TXT[z.msgScr] + ')' : '') : ''].filter(Boolean).join(' · ')]);
 }
 $('addZoom').addEventListener('click', () => {
   const z = {title:'', type:'zoom', link:'', ds:[4], t:'21:00', e:'22:00'}; S.zoom.push(z); const c = zoomCard(z); $('zoomList').appendChild(c); c.querySelector('.ztl').focus(); changed();
@@ -878,7 +878,6 @@ function valid(){
   if (S.haftara && !S.nusach) return 'בחרו נוסח להפטרה';
   for (const z of S.zoom || []) {
     if (z.link && !LIVE_RE[z.type || 'zoom'].test(z.link.trim())) return ({ zoom: 'קישור הזום לא תקין', youtube: 'קישור היוטיוב לא תקין', web: 'הקישור צריך להתחיל ב-https://' })[z.type || 'zoom'] + (z.title ? ' (' + z.title + ')' : '');
-    if (!z.ds.length) return 'בחרו לפחות יום אחד לשיעור' + (z.title ? ' (' + z.title + ')' : '');
   }
   if (S.city === OTHER && (!/^-?\d+(\.\d+)?$/.test(String(S.lat).trim()) || !/^-?\d+(\.\d+)?$/.test(String(S.lon).trim()))) return 'חסרים קו רוחב וקו אורך';
   return '';
