@@ -79,6 +79,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 /* תפילות */
 .pr .sum{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:var(--text);font:inherit;text-align:right;padding:2px 0;cursor:pointer}
 .pr .sum b{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr .sum small .paused{color:#f0a04b;font-weight:600}
 .pr .sum small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
 .pr .sum i{font-style:normal;color:var(--gold);transition:transform .2s;flex:none}
 .pr.open .sum i{transform:rotate(-90deg)}
@@ -547,7 +548,9 @@ function collapsible(d, sumFn){
   d.classList.add('col'); if (BOUND) d.classList.add('open');
   const b = document.createElement('button'); b.type = 'button'; b.className = 'sum';
   b.innerHTML = '<i>‹</i><b></b><small></small>';
-  const upd = () => { const [t, x] = sumFn(); b.querySelector('b').textContent = t || 'חדש'; b.querySelector('small').textContent = x || ''; };
+  const upd = () => { const [t, x] = sumFn(); b.querySelector('b').textContent = t || 'חדש'; const sm = b.querySelector('small'); sm.textContent = x || '';
+    const P = 'מושהה (אין ימים)', i = sm.textContent.indexOf(P);   // שיעור מושהה – בצבע אחר
+    if (i >= 0) { const w = document.createElement('span'); w.className = 'paused'; w.textContent = P; const tx = sm.textContent; sm.textContent = tx.slice(0, i); sm.append(w, tx.slice(i + P.length)); } };
   b.addEventListener('click', () => d.classList.toggle('open'));
   d.prepend(b); upd();
   ['input','change','click'].forEach(ev => d.addEventListener(ev, e => { if (!b.contains(e.target)) setTimeout(upd, 0); }));
