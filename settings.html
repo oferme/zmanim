@@ -810,7 +810,7 @@ $('addMazal').addEventListener('click', () => {
 const ZDAYS = [['0','א׳'],['1','ב׳'],['2','ג׳'],['3','ד׳'],['4','ה׳'],['5','ו׳'],['6','שבת / מוצ״ש']];
 function zoomCard(z){
   const d = document.createElement('div'); d.className = 'pr';
-  d.innerHTML = `<div><label class="cap">כותרת (מופיעה במסך)</label><input type="text" class="field ztl" placeholder="הדף היומי עם הרב..."></div>
+  d.innerHTML = `<div><label class="cap">כותרת</label><p class="hint" style="margin:-2px 0 6px">מופיעה במסך בפס עליון 10 דקות לפני השיעור ("הדף היומי – מתחיל בעוד 5 דקות"), ובהודעה – אם לא כתבתם נוסח משלכם.</p><input type="text" class="field ztl" placeholder="הדף היומי עם הרב..."></div>
     <div><label class="cap">איפה השיעור</label><div class="seg zty" data-vals="zoom,youtube,web" data-labels="זום,יוטיוב,אתר אחר"></div></div>
     <div class="zyt" hidden>
       <div class="row"><div class="lbl"><b>השיעור האחרון שעלה</b><small>בכל פעם – הסרטון החדש ביותר בערוץ או ברשימת ההשמעה</small></div><label class="sw"><input type="checkbox" class="zlt"><span></span></label></div>
@@ -824,7 +824,7 @@ function zoomCard(z){
     <div class="two"><div><label class="cap">מהשעה</label><input class="field zt" type="time" dir="ltr"></div><div><label class="cap">עד השעה</label><input class="field ze" type="time" dir="ltr"></div></div>
     <div class="row"><div class="lbl"><b>להציג בהודעות</b><small>בימים של השיעור, מהבוקר ועד סוף השיעור</small></div><label class="sw"><input type="checkbox" class="zm"><span></span></label></div>
     <div class="zmBox" hidden>
-      <label class="cap">נוסח ההודעה (לא חובה)</label><input type="text" class="field zmt">
+      <label class="cap">נוסח ההודעה (לא חובה)</label><input type="text" class="field zmt" placeholder="ריק = הכותרת והשעה, למשל: הדף היומי בשעה 21:00">
       <div class="zmScr" hidden><label class="cap">באיזה מסך</label><div class="seg scrseg zms" data-vals=",1,2" data-labels="בשני המסכים,רק במסך הראשי,רק במסך 2"></div></div>
     </div>
     <button type="button" class="del">מחיקה</button>`;
