@@ -1291,7 +1291,7 @@ function ptSave(){
     if (old) old.value = w.value.trim(); else S.prayers.push({q: w.q || '', label: w.label.trim(), value: w.value.trim()});
     added++;
   });
-  if (added) { $('prayers').innerHTML = ''; HALL_DRAW.length = 0; S.prayers.forEach(p => $('prayers').appendChild(prayerCard(p))); }
+  if (added) { $('prayers').innerHTML = ''; HALL_DRAW.length = 0; BOUND = false; S.prayers.forEach(p => $('prayers').appendChild(prayerCard(p))); BOUND = true; }   // נבנות מחדש מקופלות
   ptClose(); ptSummary(); changed();
 }
 
