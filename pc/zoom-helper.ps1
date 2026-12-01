@@ -91,6 +91,10 @@ try {
 [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr h);
 [DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, UIntPtr e);
 [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string t);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+[StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
 '@
 } catch {}
 # hide this helper's own console window, in case Windows showed it anyway
@@ -172,6 +176,29 @@ function Join-Zoom($s) {
   Log ('join ' + $s.Start + ' ' + $s.Link)
 }
 
+# Zoom meeting window -> full screen (Alt+F = Zoom's full-screen key). Only when it is not full screen already,
+# so a Zoom that is set to open in full screen is not switched back.
+function Fullscreen-Zoom {
+  try {
+    $h = [ZmWin.U32]::FindWindow('ZPContentViewWndClass', $null)   # the meeting window
+    if ($h -eq [IntPtr]::Zero -or -not [ZmWin.U32]::IsWindowVisible($h)) { return $false }
+    Add-Type -AssemblyName System.Windows.Forms
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $r = New-Object ZmWin.U32+RECT
+    [ZmWin.U32]::GetWindowRect($h, [ref]$r) | Out-Null
+    if ($r.L -le $b.Left -and $r.T -le $b.Top -and $r.R -ge $b.Right -and $r.B -ge $b.Bottom) { return $true }
+    [ZmWin.U32]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); [ZmWin.U32]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+    [ZmWin.U32]::ShowWindow($h, 9) | Out-Null; [ZmWin.U32]::BringWindowToTop($h) | Out-Null; [ZmWin.U32]::SetForegroundWindow($h) | Out-Null
+    Start-Sleep -Milliseconds 400
+    [ZmWin.U32]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)   # Alt down
+    [ZmWin.U32]::keybd_event(0x46, 0, 0, [UIntPtr]::Zero)   # F
+    [ZmWin.U32]::keybd_event(0x46, 0, 2, [UIntPtr]::Zero)
+    [ZmWin.U32]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)   # Alt up
+    Log 'zoom full screen'
+    return $true
+  } catch { return $false }
+}
+
 function Stop-OBS {   # closes OBS only if this helper opened it
   if (-not $script:obsOurs) { return }
   $script:obsOurs = $false
@@ -218,8 +245,10 @@ while ($true) {
     else {
       if ($active.Obs) { Start-OBS 15 }   # normally already open from 2 minutes before
       Join-Zoom $active
+      for ($i = 0; $i -lt 12; $i++) { Start-Sleep -Seconds 5; if (Fullscreen-Zoom) { break } }   # wait for the meeting window (up to a minute)
     }
   }
+  elseif ($current -and $current -eq $key -and $currentType -eq 'zoom') { Fullscreen-Zoom | Out-Null }   # stays full screen (e.g. after the waiting room)
   elseif ($current -and $current -ne $key) {   # shiur time is over (or the shiur was deleted)
     $script:current = $null
     if ($currentType -eq 'web') { Close-Web } else { Leave-Zoom; Stop-OBS }
