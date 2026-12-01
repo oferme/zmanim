@@ -83,7 +83,8 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .pr .sum small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
 .pr .sum i{font-style:normal;color:var(--gold);transition:transform .2s;flex:none}
 .pr.open .sum i{transform:rotate(-90deg)}
-.pr.col:not(.open)>:not(.sum){display:none}
+.pr.col:not(.open)>:not(.sum){display:none!important}
+.pr .halls:not([hidden]){display:flex}
 .pr.col:not(.open){padding:10px 12px}
 .now{display:flex;flex-direction:column;gap:6px}
 .now .r{display:flex;gap:10px;align-items:baseline;border-bottom:1px solid var(--line);padding:6px 0}
@@ -571,7 +572,7 @@ function prayerCard(p){
   const d = document.createElement('div'); d.className = 'pr';
   d.innerHTML = `<div class="top"><input class="field label" placeholder="שם (שחרית)" aria-label="שם התפילה"></div>
     <input class="field value" dir="auto" placeholder="6:30, 7:15  או  15 דקות לפני השקיעה" aria-label="זמנים">
-    <div class="halls" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="halls" style="flex-direction:column;gap:8px"></div>
     <div class="seg days" data-vals=",א-ה,חול,שישי,שבת" data-labels="כל יום,א׳–ה׳,א׳–ו׳,שישי,שבת"></div>
     <button type="button" class="del">מחיקה</button>`;
   d.querySelector('.label').value = p.label || ''; d.querySelector('.value').value = p.value || '';
