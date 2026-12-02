@@ -464,6 +464,7 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
   <button type="button" data-tab="t-ctrl"><span class="pill"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 7.2a8 8 0 1 0 11.4 0"/></svg></span>שליטה</button>
 </nav>
 
+<script src="appgate.js"></script>
 <script>
 // כתובת הסקריפט המרכזי (אותה כתובת כמו בקבצי המסך)
 const API = 'https://script.google.com/macros/s/AKfycbzk_q8nwWNNXzr2UYee4WPWa0k6D-ZGegG16g5KFU46jew3l_bKigET6eW7-cLwTVklyg/exec';
@@ -918,8 +919,11 @@ function changed(){
   timer = setTimeout(save, 900);
 }
 async function post(body){
+  body = Object.assign({dev: AppGate.dev()}, body);
   const r = await fetch(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)});
-  const j = await r.json(); if (!j.ok) throw new Error(j.error || 'שגיאה'); return j;
+  const j = await r.json();
+  if (AppGate.is(j)) AppGate.show(j, {api: API, shul: SHUL, key: KEY, kind: 'z', done: () => location.reload()});   // המכשיר נחסם / לא מאושר
+  if (!j.ok) throw new Error(j.error || 'שגיאה'); return j;
 }
 async function save(){
   const s = Object.assign({}, S, {prayers: S.prayers.filter(p => (p.label||'').trim() && (p.value||'').trim())});
@@ -1299,8 +1303,9 @@ function ptSave(){
 async function load(){
   if (!SHUL || !KEY) return fail('יש לפתוח את האפליקציה מהקישור שקיבלתם מהמנהל.');
   try {
-    const r = await fetch(`${API}?page=api&shul=${encodeURIComponent(SHUL)}&key=${encodeURIComponent(KEY)}&t=${Date.now()}`, {cache:'no-store'});
+    const r = await fetch(`${API}?page=api&shul=${encodeURIComponent(SHUL)}&key=${encodeURIComponent(KEY)}&dev=${AppGate.dev()}&t=${Date.now()}`, {cache:'no-store'});
     const j = await r.json();
+    if (AppGate.is(j)) return AppGate.show(j, {api: API, shul: SHUL, key: KEY, kind: 'z', done: load});   // מכשיר שעוד לא אושר – רישום / קוד
     if (!j.ok) return fail(j.error || 'הקישור אינו תקין.');
     S = j.s; DOC = j.doc; SCREENS = +j.screens || 1; AI = !!j.ai; bind(); BOUND = true; nowCard(); status('מעודכן', 'saved');
   } catch(e){ fail('אין חיבור לאינטרנט. נסו שוב בעוד רגע.'); }

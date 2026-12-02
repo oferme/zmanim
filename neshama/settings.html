@@ -155,6 +155,7 @@ nav button.on{color:var(--gold2)}
 <div class="sheet" id="sheet" hidden><div class="box" id="ed"></div></div>
 <div class="toast" id="toast"></div>
 <script src="heb.js"></script>
+<script src="../appgate.js"></script>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbzk_q8nwWNNXzr2UYee4WPWa0k6D-ZGegG16g5KFU46jew3l_bKigET6eW7-cLwTVklyg/exec';
 const Q = new URLSearchParams(location.search);
@@ -344,8 +345,10 @@ document.querySelectorAll('nav button').forEach(b => b.addEventListener('click',
 // ---------- שרת ----------
 async function post(body){
   if(DEMO){ await new Promise(r => setTimeout(r, 150)); return {ok: true, id: body.item && (body.item.id || 'd' + Date.now())}; }   // הדגמה – לא נשמר
-  const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({shul: SHUL, key: KEY}, body))});
-  const j = await r.json(); if(!j.ok) throw new Error(j.error || 'שגיאה'); return j;
+  const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({shul: SHUL, key: KEY, dev: AppGate.dev()}, body))});
+  const j = await r.json();
+  if(AppGate.is(j)) AppGate.show(j, {api: API, shul: SHUL, key: KEY, kind: 'n', done: () => location.reload()});
+  if(!j.ok) throw new Error(j.error || 'שגיאה'); return j;
 }
 function fail(t){ $('main').hidden = true; $('nav').hidden = true; $('errScreen').hidden = false; $('errScreen').textContent = t; status('', ''); }
 async function load(){
@@ -355,8 +358,9 @@ async function load(){
       list: [{id: 'a', n: 'ר׳ אברהם בן יוסף', t: 'ז״ל', d: 'י״ח', m: 'חשון', y: 'תשנ״ב', g: '', as: '', fix: '', note: 'נתרם ע״י המשפחה', on: 'כן'},
              {id: 'b', n: 'שרה בת משה', t: 'ע״ה', d: '', m: '', y: '', g: '1999-03-02', as: 'כן', fix: '', note: '', on: 'כן'},
              {id: 'c', n: 'ר׳ דוד בן חיים', t: 'ז״ל', d: 'ל׳', m: 'חשון', y: 'תשס״ד', g: '', as: '', fix: '', note: '', on: 'כן'}]};
-    else { const r = await fetch(`${API}?page=napi&shul=${encodeURIComponent(SHUL)}&key=${encodeURIComponent(KEY)}&t=${Date.now()}`, {cache: 'no-store'}); D = await r.json(); }
+    else { const r = await fetch(`${API}?page=napi&shul=${encodeURIComponent(SHUL)}&key=${encodeURIComponent(KEY)}&dev=${AppGate.dev()}&t=${Date.now()}`, {cache: 'no-store'}); D = await r.json(); }
   }catch(e){ fail('אין חיבור לאינטרנט. נסו שוב בעוד רגע.'); return; }
+  if(AppGate.is(D)){ status('', ''); AppGate.show(D, {api: API, shul: SHUL, key: KEY, kind: 'n', done: load}); return; }   // מכשיר שעוד לא אושר – רישום / קוד
   if(!D.ok){ fail(D.error || 'הקישור אינו תקין.'); return; }
   LIST = D.list || []; SET = Object.assign({}, D.set); PLACE = D.place || {};
   $('title').textContent = D.name || 'לוח נשמה'; $('subTitle').textContent = 'לוח נשמה – שמות ותצוגה'; document.title = 'לוח נשמה – ' + (D.name || '');

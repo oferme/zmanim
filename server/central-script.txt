@@ -14,10 +14,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzk_q8nwWNNXzr2UYee4WPW
 const SHEET = 'בתי כנסת';
 // כל שורה = "היכל" אחד: הגדרות, הודעות וקישור משלו. כמה היכלות של אותו בית כנסת – אותו שם בעמודה "ארגון".
 // עמודות: מזהה | שם | קישור למסמך | פעיל | גרסה | מייל גבאי | קישור למסך | הערות | מפתח | הגדרות | קישור להגדרות | ארגון | מספר מסכים
-const HEAD = ['מזהה', 'שם (היכל)', 'קישור למסמך', 'פעיל', 'גרסה', 'מייל גבאי', 'קישור למסך', 'הערות', 'מפתח', 'הגדרות', 'קישור להגדרות', 'ארגון', 'מספר מסכים', 'נוסח', 'קישור למסך 2', 'לוח נשמה', 'קובץ לוח נשמה', 'קישור למסך לוח נשמה', 'קישור לאפליקציית לוח נשמה', 'תיקיית בית הכנסת', 'ללא אישור מסכים', 'מציג את בית הכנסת'];
+const HEAD = ['מזהה', 'שם (היכל)', 'קישור למסמך', 'פעיל', 'גרסה', 'מייל גבאי', 'קישור למסך', 'הערות', 'מפתח', 'הגדרות', 'קישור להגדרות', 'ארגון', 'מספר מסכים', 'נוסח', 'קישור למסך 2', 'לוח נשמה', 'קובץ לוח נשמה', 'קישור למסך לוח נשמה', 'קישור לאפליקציית לוח נשמה', 'תיקיית בית הכנסת', 'ללא אישור מסכים', 'מציג את בית הכנסת', 'מכסת אפליקציות', 'מכסת אפליקציות לוח נשמה'];
 // מיקום כל עמודה נקבע לפי הכותרת שלה בשורה 1 (כך שאפשר להזיז / להוסיף עמודות בגיליון בלי לשבור את המערכת)
-const COL_KEYS = ['id', 'name', 'doc', 'active', 'ver', 'email', 'display', 'notes', 'key', 'settings', 'settingsLink', 'org', 'screens', 'nusach', 'display2', 'nesh', 'neshFile', 'neshDisplay', 'neshApp', 'folder', 'open', 'mirror'];
-let C = { id: 0, name: 1, doc: 2, active: 3, ver: 4, email: 5, display: 6, notes: 7, key: 8, settings: 9, settingsLink: 10, org: 11, screens: 12, nusach: 13, display2: 14, nesh: 15, neshFile: 16, neshDisplay: 17, neshApp: 18, folder: 19, open: 20, mirror: 21 };
+const COL_KEYS = ['id', 'name', 'doc', 'active', 'ver', 'email', 'display', 'notes', 'key', 'settings', 'settingsLink', 'org', 'screens', 'nusach', 'display2', 'nesh', 'neshFile', 'neshDisplay', 'neshApp', 'folder', 'open', 'mirror', 'appQ', 'appQn'];
+let C = { id: 0, name: 1, doc: 2, active: 3, ver: 4, email: 5, display: 6, notes: 7, key: 8, settings: 9, settingsLink: 10, org: 11, screens: 12, nusach: 13, display2: 14, nesh: 15, neshFile: 16, neshDisplay: 17, neshApp: 18, folder: 19, open: 20, mirror: 21, appQ: 22, appQn: 23 };
 function mapCols_(sh) {
   const last = Math.max(sh.getLastColumn(), 1);
   const h = sh.getRange(1, 1, 1, last).getValues()[0].map(x => String(x).replace(/\s+/g, ' ').trim());
@@ -114,6 +114,7 @@ function onOpen() {
     .addItem('יצירת / עדכון קישורי הגדרות', 'fillMissingLinks')
     .addItem('הוספת הסבר "שני מסכים" למסמכי ההודעות', 'addScreenNotes')
     .addItem('הפעלת לוח נשמה לבית כנסת', 'neshEnable')
+    .addItem('שליחת קודים לאפליקציות שאושרו', 'sendAppCodes')
     .addItem('התקנה ראשונית', 'setup')
     .addSeparator()
     .addItem('עדכון הקוד מ-GitHub', 'updateFromGithub')
@@ -257,7 +258,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 32;
+const SERVER_BUILD = 33;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -400,8 +401,8 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   const id = String(p.shul || '').trim().toLowerCase();
   if (p.page === 'settings') return settingsPage_(id, String(p.key || ''));
-  if (p.page === 'api') return json_(apiLoad_(id, String(p.key || '')));
-  if (p.page === 'napi') return json_(neshLoad_(id, String(p.key || '')));   // אפליקציית לוח הנשמה
+  if (p.page === 'api') return json_(apiLoad_(id, String(p.key || ''), String(p.dev || '')));
+  if (p.page === 'napi') return json_(neshLoad_(id, String(p.key || ''), String(p.dev || '')));   // אפליקציית לוח הנשמה
 
   const out = (t) => ContentService.createTextOutput(t).setMimeType(ContentService.MimeType.TEXT);
   if (p.what === 'build') return out('גרסת שרת: ' + SERVER_BUILD);
@@ -535,11 +536,158 @@ function cleanNetzTab_(t) {
   return out;
 }
 function isOpen_(row) { const v = row[C.open]; return v === true || /^(כן|v|✓|✔|true|1|x)$/i.test(String(v || '').trim()); }
+// ---------- אישור מכשירים לאפליקציות (לוח זמנים / לוח נשמה) ----------
+// לשונית "אפליקציות": כל טלפון / מחשב שנכנס לאפליקציה נרשם (שם מלא + מייל) ומקבל קוד בן 6 ספרות, ייחודי.
+// המנהל משנה סטטוס ל"מאושר" → נשלח מייל עם הקוד → המשתמש מזין אותו באפליקציה → המכשיר פעיל. "חסום" = מנותק מיד.
+// מכסה (עמודות 'מכסת אפליקציות' / 'מכסת אפליקציות לוח נשמה'): כמה מכשירים מאושרים לבד. ריק / 0 = כל מכשיר באישור ידני.
+// 'ללא אישור מסכים' מסומן – גם האפליקציות נפתחות בלי רישום.
+const APP_SHEET = 'אפליקציות';
+const APP_HEAD = ['מזהה מכשיר', 'בית כנסת (מזהה)', 'אפליקציה', 'שם מלא', 'מייל', 'מכשיר', 'קוד', 'סטטוס', 'נרשם', 'נראה לאחרונה', 'קוד נשלח', 'הופעל', 'הערות'];
+const A = { dev: 0, shul: 1, app: 2, name: 3, mail: 4, ua: 5, code: 6, status: 7, first: 8, last: 9, sent: 10, act: 11, notes: 12 };
+const APP_NAME = { z: 'לוח זמנים', n: 'לוח נשמה' };
+const DEV_RE = /^[a-z0-9]{12,40}$/;
+const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function appSheet_() {
+  const ss = sheet_().getParent();
+  let sh = ss.getSheetByName(APP_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(APP_SHEET); sh.appendRow(APP_HEAD); sh.setFrozenRows(1); sh.setRightToLeft(true);
+    sh.getRange(1, 1, 1, APP_HEAD.length).setFontWeight('bold');
+    try { sh.getRange(2, A.code + 1, 1000, 1).setNumberFormat('@'); } catch (e) {}   // קוד – טקסט (שאפס בהתחלה לא ייעלם)
+    try { sh.getRange(2, A.status + 1, 1000, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['ממתין', 'מאושר', 'חסום'], true).build()); } catch (e) {}
+    try { sh.hideColumns(A.dev + 1); } catch (e) {}
+  }
+  return sh;
+}
+const appCode6_ = v => String(v === undefined || v === null ? '' : v).replace(/\D/g, '').padStart(6, '0');
+function appNewCode_(rows) {
+  const used = {}; rows.forEach(r => { used[appCode6_(r[A.code])] = 1; });
+  for (let i = 0; i < 200; i++) {
+    const c = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0');
+    if (!used[c]) return c;
+  }
+  throw new Error('לא נמצא קוד פנוי');
+}
+function appFind_(rows, id, dev, kind) {
+  for (let i = 1; i < rows.length; i++)
+    if (String(rows[i][A.dev]) === dev && String(rows[i][A.shul]).trim().toLowerCase() === id && String(rows[i][A.app]).trim() === APP_NAME[kind]) return i;
+  return -1;
+}
+// null = מותר. אחרת: { ok:false, gate:'reg'|'wait'|'code'|'blocked', ... }
+function appGate_(f, dev, kind) {
+  if (isOpen_(f.row)) return null;
+  const id = String(f.row[C.id]).trim().toLowerCase(), cache = CacheService.getScriptCache();
+  if (!DEV_RE.test(dev)) return { ok: false, gate: 'reg', error: 'יש לרענן את האפליקציה (סגירה ופתיחה מחדש).' };
+  const ck = 'app' + kind + '_' + id + '_' + dev;
+  if (cache.get(ck) === '1') return null;
+  const sh = appSheet_(), rows = sh.getDataRange().getValues(), i = appFind_(rows, id, dev, kind);
+  const shul = String(f.row[C.name] || id);
+  if (i < 0) return { ok: false, gate: 'reg', shul, error: 'המכשיר לא רשום' };
+  const st = String(rows[i][A.status]).trim(), mail = String(rows[i][A.mail]);
+  if (st === 'חסום') return { ok: false, gate: 'blocked', shul, error: 'המכשיר הזה אינו מורשה' };
+  if (st !== 'מאושר') return { ok: false, gate: 'wait', shul, mail, error: 'ממתין לאישור המנהל' };
+  if (!rows[i][A.act]) return { ok: false, gate: 'code', shul, mail, error: 'יש להזין את הקוד שנשלח במייל' };
+  sh.getRange(i + 1, A.last + 1).setValue(new Date());
+  cache.put(ck, '1', 600);
+  return null;
+}
+function appAction_(id, b) {
+  const f = id ? findRow_(id) : null;
+  if (!f || String(f.row[C.key]) !== String(b.key)) return { ok: false, error: 'הקישור אינו תקין. יש לפנות למנהל המערכת.' };
+  const kind = b.kind === 'n' ? 'n' : 'z', dev = String(b.dev || ''), cache = CacheService.getScriptCache();
+  if (b.action === 'appCheck') return appGate_(f, dev, kind) || { ok: true };
+  if (!DEV_RE.test(dev)) return { ok: false, error: 'יש לרענן את האפליקציה' };
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    const sh = appSheet_(), rows = sh.getDataRange().getValues(), i = appFind_(rows, id, dev, kind);
+    if (b.action === 'appReg') {
+      const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 60), mail = String(b.mail || '').trim().toLowerCase().slice(0, 100);
+      if (name.length < 2) return { ok: false, error: 'נא למלא שם מלא' };
+      if (!MAIL_RE.test(mail)) return { ok: false, error: 'כתובת המייל לא תקינה' };
+      const ua = String(b.ua || '').slice(0, 60);
+      if (i >= 0) {   // כבר רשום – עדכון פרטים (רק כשעוד לא אושר)
+        if (String(rows[i][A.status]).trim() === 'ממתין') sh.getRange(i + 1, A.name + 1, 1, 3).setValues([[name, mail, ua]]);
+        return appGate_(f, dev, kind) || { ok: true };
+      }
+      let approved = 0;
+      for (let r = 1; r < rows.length; r++) if (String(rows[r][A.shul]).trim().toLowerCase() === id && String(rows[r][A.app]).trim() === APP_NAME[kind] && String(rows[r][A.status]).trim() === 'מאושר') approved++;
+      const quota = parseInt(f.row[kind === 'n' ? C.appQn : C.appQ], 10) || 0, auto = approved < quota, now = new Date();
+      sh.appendRow([dev, id, APP_NAME[kind], name, mail, ua, '', auto ? 'מאושר' : 'ממתין', now, now, '', '', '']);
+      const r = sh.getLastRow();
+      sh.getRange(r, A.code + 1).setNumberFormat('@').setValue(appNewCode_(rows));
+      SpreadsheetApp.flush();
+      if (auto) appSendCode_(sh, r);
+      ensureAppTrigger_();
+      return appGate_(f, dev, kind) || { ok: true };
+    }
+    if (i < 0) return { ok: false, gate: 'reg', error: 'המכשיר לא רשום' };
+    const st = String(rows[i][A.status]).trim();
+    if (st === 'חסום') return { ok: false, gate: 'blocked', error: 'המכשיר הזה אינו מורשה' };
+    if (b.action === 'appResend') {
+      if (st !== 'מאושר') return { ok: false, error: 'הבקשה עוד לא אושרה' };
+      const rk = 'appRs_' + dev; if (cache.get(rk)) return { ok: false, error: 'הקוד כבר נשלח לפני רגע. בדקו גם בתיקיית הספאם.' };
+      cache.put(rk, '1', 300); appSendCode_(sh, i + 1);
+      return { ok: true, msg: 'הקוד נשלח שוב ל-' + rows[i][A.mail] };
+    }
+    if (b.action === 'appCode') {
+      const tk = 'appTry_' + dev, tries = +(cache.get(tk) || 0);
+      if (tries >= 5) return { ok: false, error: 'יותר מדי ניסיונות. נסו שוב בעוד שעה.' };
+      if (st !== 'מאושר') return { ok: false, error: 'הבקשה עוד ממתינה לאישור המנהל' };
+      if (appCode6_(b.code) !== appCode6_(rows[i][A.code]) || !String(b.code || '').replace(/\D/g, '')) { cache.put(tk, String(tries + 1), 3600); return { ok: false, error: 'הקוד שגוי' }; }
+      sh.getRange(i + 1, A.act + 1).setValue(new Date());
+      cache.remove(tk);
+      return { ok: true };
+    }
+    return { ok: false, error: 'פעולה לא מוכרת' };
+  } finally { lock.releaseLock(); }
+}
+function appSendCode_(sh, r) {
+  const row = sh.getRange(r, 1, 1, APP_HEAD.length).getValues()[0];
+  const mail = String(row[A.mail]).trim(); if (!MAIL_RE.test(mail)) return false;
+  const f = findRow_(String(row[A.shul]).trim().toLowerCase()), shul = f ? String(f.row[C.name] || '') : String(row[A.shul]);
+  const code = appCode6_(row[A.code]), app = String(row[A.app]);
+  MailApp.sendEmail({
+    to: mail, name: 'LuachScreen', subject: 'קוד הפעלה – ' + app + ' – ' + shul + ': ' + code,
+    body: 'שלום ' + row[A.name] + ',\n\nהמכשיר שלך אושר לאפליקציית ' + app + ' של ' + shul + '.\nקוד ההפעלה: ' + code + '\n\nפותחים את האפליקציה ומזינים את הקוד.\n\nLuachScreen',
+    htmlBody: '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px">שלום ' + String(row[A.name]).replace(/</g, '&lt;') + ',<br><br>המכשיר שלך אושר לאפליקציית <b>' + app + '</b> של <b>' + shul.replace(/</g, '&lt;') + '</b>.<br><br>קוד ההפעלה:<div style="font-size:34px;font-weight:bold;letter-spacing:6px;margin:12px 0;direction:ltr;text-align:right">' + code + '</div>פותחים את האפליקציה ומזינים את הקוד.<br><br>LuachScreen</div>'
+  });
+  sh.getRange(r, A.sent + 1).setValue(new Date());
+  return true;
+}
+// שינוי סטטוס בלשונית "אפליקציות": "מאושר" → שולח את הקוד במייל (פעם אחת). כל שינוי – מנקה את המטמון של השורה (כך ש"חסום" תקף מיד)
+function onAppEdit(e) {
+  try {
+    const sh = e && e.range && e.range.getSheet(); if (!sh || sh.getName() !== APP_SHEET) return;
+    const r0 = e.range.getRow(), n = e.range.getNumRows(); if (r0 + n - 1 < 2) return;
+    const rows = sh.getRange(Math.max(r0, 2), 1, n - (r0 < 2 ? 1 : 0), APP_HEAD.length).getValues(), cache = CacheService.getScriptCache();
+    rows.forEach((row, k) => {
+      const kind = String(row[A.app]).trim() === APP_NAME.n ? 'n' : 'z';
+      cache.remove('app' + kind + '_' + String(row[A.shul]).trim().toLowerCase() + '_' + row[A.dev]);
+      if (String(row[A.status]).trim() === 'מאושר' && !row[A.sent]) appSendCode_(sh, Math.max(r0, 2) + k);
+    });
+  } catch (err) { Logger.log(err); }
+}
+function ensureAppTrigger_() {
+  try {
+    if (PropertiesService.getScriptProperties().getProperty('APP_TRIGGER') === '1' && ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'onAppEdit')) return;
+    if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'onAppEdit'))
+      ScriptApp.newTrigger('onAppEdit').forSpreadsheet(sheet_().getParent()).onEdit().create();
+    PropertiesService.getScriptProperties().setProperty('APP_TRIGGER', '1');
+  } catch (e) { Logger.log(e); }
+}
+// מהתפריט: שולח קוד לכל שורה מאושרת שעוד לא נשלח לה (גם מפעיל את השליחה האוטומטית לפעמים הבאות)
+function sendAppCodes() {
+  ensureAppTrigger_();
+  const sh = appSheet_(), rows = sh.getDataRange().getValues(); let n = 0;
+  for (let i = 1; i < rows.length; i++) if (String(rows[i][A.status]).trim() === 'מאושר' && !rows[i][A.sent] && appSendCode_(sh, i + 1)) n++;
+  SpreadsheetApp.getUi().alert(n ? 'נשלחו ' + n + ' קודים במייל.' : 'אין שורות מאושרות שמחכות לקוד. מעכשיו – כל אישור שולח את הקוד לבד.');
+}
 // ---------- API לאפליקציית ההגדרות ----------
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function apiLoad_(id, key) {
+function apiLoad_(id, key, dev) {
   const f = id ? findRow_(id) : null;
   if (!f || !key || String(f.row[C.key]) !== key) return { ok: false, error: 'הקישור אינו תקין. יש לפנות למנהל המערכת.' };
+  { const g = appGate_(f, dev, 'z'); if (g) return g; }
   const s = Object.assign(defaults_(f.row[C.name]), parseJson_(f.row[C.settings]) || {});
   migrateDaf_(s); nusachDefault_(s, f.row); s.pic = cleanPic_(s.pic); s.hal = cleanHal_(s.hal); s.ptable = cleanPtable_(s.ptable);
   return { ok: true, ai: aiReady_(), s, doc: String(f.row[C.doc] || ''), name: String(f.row[C.name] || ''), screens: Math.max(1, parseInt(f.row[C.screens], 10) || 1) };
@@ -549,6 +697,11 @@ function doPost(e) {
   try {
     const b = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const id = String(b.shul || '').toLowerCase();
+    // אפליקציות: רישום מכשיר / קוד / שליחה חוזרת – ושאר הפעולות רק ממכשיר מאושר
+    if (/^app(Reg|Code|Resend|Check)$/.test(String(b.action))) return json_(appAction_(id, b));
+    { const kind = /^n(put|del|set)$/.test(String(b.action)) ? 'n' : 'z', f = findRow_(id);
+      if (!f || String(f.row[C.key]) !== String(b.key)) return json_({ ok: false, error: 'אין הרשאה' });
+      const g = appGate_(f, String(b.dev || ''), kind); if (g) return json_(g); }
     if (b.action === 'close') { closeScreen(id, b.key); return json_({ ok: true }); }
     if (b.action === 'logo') return json_(saveLogo_(id, b.key, String(b.data || '')));
     if (b.action === 'img') return json_(saveImage_(id, b.key, String(b.data || '')));
@@ -1110,6 +1263,9 @@ function settingsPage_(id, key) {
   if (!f || !key || String(f.row[C.key]) !== key) {
     return HtmlService.createHtmlOutput('<div dir="rtl" style="font:20px Arial;padding:30px">הקישור אינו תקין. יש לפנות למנהל המערכת.</div>');
   }
+  // הטופס הישן הוחלף באפליקציה (שבה יש אישור מכשירים) – מפנים אליה
+  const go = settingsLink_(id, key);
+  return HtmlService.createHtmlOutput('<div dir="rtl" style="font:20px Arial;padding:30px">ההגדרות עברו לאפליקציה: <a href="' + go + '" target="_top">לחצו כאן</a></div><script>window.top.location.href=' + JSON.stringify(go) + '<\/script>');
   const s = Object.assign(defaults_(f.row[C.name]), parseJson_(f.row[C.settings]) || {});
   const html = FORM_HTML().replace('__DATA__', JSON.stringify({ id, key, s, doc: String(f.row[C.doc] || '') }).replace(/</g, '\\u003c'));
   return HtmlService.createHtmlOutput(html).setTitle('הגדרות – ' + (s.name || id))
@@ -1534,9 +1690,11 @@ function neshAuth_(id, key) {
   return f;
 }
 // האפליקציה: טעינה
-function neshLoad_(id, key) {
+function neshLoad_(id, key, dev) {
   try {
-    const f = neshAuth_(id, key), ss = SpreadsheetApp.openById(neshFileId_(f.row));
+    const f = neshAuth_(id, key);
+    { const g = appGate_(f, dev, 'n'); if (g) return g; }
+    const ss = SpreadsheetApp.openById(neshFileId_(f.row));
     return { ok: true, name: String(f.row[C.name] || ''), place: neshPlace_(f.row), set: neshSettings_(ss), list: neshRows_(ss),
       file: ss.getUrl(), screens: parseInt(f.row[C.nesh], 10) || 0, display: DISPLAY_URL + 'neshama/?shul=' + id };
   } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
