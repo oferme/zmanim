@@ -110,6 +110,7 @@ const fileIdOf_ = v => (String(v || '').match(/[-\w]{25,}/) || [])[0] || '';
 
 // ---------- תפריט בגיליון ----------
 function onOpen() {
+  try { statusColors_(); } catch (e) {}
   SpreadsheetApp.getUi().createMenu('לוח זמנים')
     .addItem('הוספת בית כנסת חדש', 'addShul')
     .addItem('יצירת / עדכון קישורי הגדרות', 'fillMissingLinks')
@@ -126,6 +127,19 @@ function onOpen() {
     .addItem('גיבוי עכשיו', 'backupNow')
     .addItem('הפעלת גיבוי אוטומטי כל לילה', 'enableBackup')
     .addToUi();
+}
+
+// צבע רקע לעמודת הסטטוס בלשוניות "מסכים" ו"אפליקציות": מאושר = ירוק, ממתין = צהוב, חסום = אדום (עיצוב מותנה – מתעדכן לבד)
+function statusColors_() {
+  const ss = sheet_().getParent();
+  [[DEV_SHEET, D.status], [APP_SHEET, A.status]].forEach(([name, col]) => {
+    const sh = ss.getSheetByName(name); if (!sh) return;
+    const rules = sh.getConditionalFormatRules();
+    if (rules.some(r => { const c = r.getBooleanCondition(); return c && c.getCriteriaType() === SpreadsheetApp.BooleanCriteria.TEXT_EQUAL_TO && String(c.getCriteriaValues()[0]) === 'חסום'; })) return;   // כבר הוגדר
+    const rg = sh.getRange(2, col + 1, Math.max(sh.getMaxRows() - 1, 1), 1);
+    const mk = (t, bg, fg) => SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo(t).setBackground(bg).setFontColor(fg).setRanges([rg]).build();
+    sh.setConditionalFormatRules(rules.concat([mk('מאושר', '#b7e1cd', '#0b5d1e'), mk('ממתין', '#fce8b2', '#7a5a00'), mk('חסום', '#f4c7c3', '#8c1d18')]));
+  });
 }
 
 // ---------- עדכון עצמי של הקוד מ-GitHub ----------
@@ -240,6 +254,7 @@ function setup() {
   if (!dv) { dv = ss.insertSheet(DEV_SHEET); dv.appendRow(DEV_HEAD); dv.setFrozenRows(1); dv.setRightToLeft(true); dv.getRange(1, 1, 1, DEV_HEAD.length).setFontWeight('bold'); }
   const rule = SpreadsheetApp.newDataValidation().requireValueInList(['מאושר', 'ממתין', 'חסום'], true).build();
   try { dv.getRange(2, D.status + 1, 1000, 1).setDataValidation(rule); } catch (e) {}   // בגיליון שהומר ל"טבלה" עם סוגי עמודות – כבר יש רשימה נפתחת, ואי אפשר להגדיר אותה שוב
+  try { statusColors_(); } catch (e) {}
   SpreadsheetApp.getUi().alert('ההתקנה הסתיימה. עכשיו אפשר להוסיף בתי כנסת מהתפריט "לוח זמנים".');
 }
 
@@ -259,7 +274,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 35;
+const SERVER_BUILD = 36;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -557,6 +572,7 @@ function appSheet_() {
     try { sh.getRange(2, A.code + 1, 1000, 1).setNumberFormat('@'); } catch (e) {}   // קוד – טקסט (שאפס בהתחלה לא ייעלם)
     try { sh.getRange(2, A.status + 1, 1000, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['ממתין', 'מאושר', 'חסום'], true).build()); } catch (e) {}
     try { sh.hideColumns(A.dev + 1); } catch (e) {}
+    try { statusColors_(); } catch (e) {}
   }
   return sh;
 }
