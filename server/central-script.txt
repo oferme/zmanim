@@ -14,10 +14,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzk_q8nwWNNXzr2UYee4WPW
 const SHEET = 'בתי כנסת';
 // כל שורה = "היכל" אחד: הגדרות, הודעות וקישור משלו. כמה היכלות של אותו בית כנסת – אותו שם בעמודה "ארגון".
 // עמודות: מזהה | שם | קישור למסמך | פעיל | גרסה | מייל גבאי | קישור למסך | הערות | מפתח | הגדרות | קישור להגדרות | ארגון | מספר מסכים
-const HEAD = ['מזהה', 'שם (היכל)', 'קישור למסמך', 'פעיל', 'גרסה', 'מייל גבאי', 'קישור למסך', 'הערות', 'מפתח', 'הגדרות', 'קישור להגדרות', 'ארגון', 'מספר מסכים', 'נוסח', 'קישור למסך 2', 'לוח נשמה', 'קובץ לוח נשמה', 'קישור למסך לוח נשמה', 'קישור לאפליקציית לוח נשמה', 'תיקיית בית הכנסת', 'ללא אישור מסכים', 'מציג את בית הכנסת', 'מכסת אפליקציות', 'מכסת אפליקציות לוח נשמה'];
+const HEAD = ['מזהה', 'שם (היכל)', 'קישור למסמך', 'פעיל', 'גרסה', 'מייל גבאי', 'קישור למסך', 'הערות', 'מפתח', 'הגדרות', 'קישור להגדרות', 'ארגון', 'מספר מסכים', 'נוסח', 'קישור למסך 2', 'לוח נשמה', 'קובץ לוח נשמה', 'קישור למסך לוח נשמה', 'קישור לאפליקציית לוח נשמה', 'תיקיית בית הכנסת', 'ללא אישור מסכים', 'מציג את בית הכנסת', 'מכסת אפליקציות', 'מכסת אפליקציות לוח נשמה', 'ללא אישור אפליקציה', 'ללא אישור אפליקציה לוח נשמה'];
 // מיקום כל עמודה נקבע לפי הכותרת שלה בשורה 1 (כך שאפשר להזיז / להוסיף עמודות בגיליון בלי לשבור את המערכת)
-const COL_KEYS = ['id', 'name', 'doc', 'active', 'ver', 'email', 'display', 'notes', 'key', 'settings', 'settingsLink', 'org', 'screens', 'nusach', 'display2', 'nesh', 'neshFile', 'neshDisplay', 'neshApp', 'folder', 'open', 'mirror', 'appQ', 'appQn'];
-let C = { id: 0, name: 1, doc: 2, active: 3, ver: 4, email: 5, display: 6, notes: 7, key: 8, settings: 9, settingsLink: 10, org: 11, screens: 12, nusach: 13, display2: 14, nesh: 15, neshFile: 16, neshDisplay: 17, neshApp: 18, folder: 19, open: 20, mirror: 21, appQ: 22, appQn: 23 };
+const COL_KEYS = ['id', 'name', 'doc', 'active', 'ver', 'email', 'display', 'notes', 'key', 'settings', 'settingsLink', 'org', 'screens', 'nusach', 'display2', 'nesh', 'neshFile', 'neshDisplay', 'neshApp', 'folder', 'open', 'mirror', 'appQ', 'appQn', 'openApp', 'openAppN'];
+let C = { id: 0, name: 1, doc: 2, active: 3, ver: 4, email: 5, display: 6, notes: 7, key: 8, settings: 9, settingsLink: 10, org: 11, screens: 12, nusach: 13, display2: 14, nesh: 15, neshFile: 16, neshDisplay: 17, neshApp: 18, folder: 19, open: 20, mirror: 21, appQ: 22, appQn: 23, openApp: 24, openAppN: 25 };
 function mapCols_(sh) {
   const last = Math.max(sh.getLastColumn(), 1);
   const h = sh.getRange(1, 1, 1, last).getValues()[0].map(x => String(x).replace(/\s+/g, ' ').trim());
@@ -26,7 +26,7 @@ function mapCols_(sh) {
     let j = h.indexOf(HEAD[i]);
     if (j < 0 && k === 'name') j = h.findIndex(x => /^שם/.test(x));
     if (j < 0) { j = next++; sh.getRange(1, j + 1).setValue(HEAD[i]).setFontWeight('bold'); h[j] = HEAD[i];   // עמודה חסרה – נוספת בסוף
-      if (k === 'open') { try { sh.getRange(2, j + 1, Math.max(sh.getMaxRows() - 1, 1), 1).insertCheckboxes(); } catch (e) {} } }
+      if (k === 'open' || k === 'openApp' || k === 'openAppN') { try { sh.getRange(2, j + 1, Math.max(sh.getMaxRows() - 1, 1), 1).insertCheckboxes(); } catch (e) {} } }
     m[k] = j;
   });
   C = m;
@@ -258,7 +258,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 33;
+const SERVER_BUILD = 34;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -535,12 +535,12 @@ function cleanNetzTab_(t) {
     const v = String(t[d] || '').trim(); if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(v)) out[d] = v.length < 6 && v.indexOf(':') === 1 ? '0' + v : v; });
   return out;
 }
-function isOpen_(row) { const v = row[C.open]; return v === true || /^(כן|v|✓|✔|true|1|x)$/i.test(String(v || '').trim()); }
+function isOpen_(row, col) { const v = row[C[col || 'open']]; return v === true || /^(כן|v|✓|✔|true|1|x)$/i.test(String(v || '').trim()); }
 // ---------- אישור מכשירים לאפליקציות (לוח זמנים / לוח נשמה) ----------
 // לשונית "אפליקציות": כל טלפון / מחשב שנכנס לאפליקציה נרשם (שם מלא + מייל) ומקבל קוד בן 8 ספרות, ייחודי.
 // המנהל משנה סטטוס ל"מאושר" → נשלח מייל עם הקוד → המשתמש מזין אותו באפליקציה → המכשיר פעיל. "חסום" = מנותק מיד.
 // מכסה (עמודות 'מכסת אפליקציות' / 'מכסת אפליקציות לוח נשמה'): כמה מכשירים מאושרים לבד. ריק / 0 = כל מכשיר באישור ידני.
-// 'ללא אישור מסכים' מסומן – גם האפליקציות נפתחות בלי רישום.
+// 'ללא אישור אפליקציה' / 'ללא אישור אפליקציה לוח נשמה' מסומן – האפליקציה נפתחת בלי רישום ('ללא אישור מסכים' – רק למסכים).
 const APP_SHEET = 'אפליקציות';
 const APP_HEAD = ['מזהה מכשיר', 'בית כנסת (מזהה)', 'אפליקציה', 'שם מלא', 'מייל', 'מכשיר', 'קוד', 'סטטוס', 'נרשם', 'נראה לאחרונה', 'קוד נשלח', 'הופעל', 'הערות'];
 const A = { dev: 0, shul: 1, app: 2, name: 3, mail: 4, ua: 5, code: 6, status: 7, first: 8, last: 9, sent: 10, act: 11, notes: 12 };
@@ -575,7 +575,7 @@ function appFind_(rows, id, dev, kind) {
 }
 // null = מותר. אחרת: { ok:false, gate:'reg'|'wait'|'code'|'blocked', ... }
 function appGate_(f, dev, kind) {
-  if (isOpen_(f.row)) return null;
+  if (isOpen_(f.row, kind === 'n' ? 'openAppN' : 'openApp')) return null;   // 'ללא אישור אפליקציה' / 'ללא אישור אפליקציה לוח נשמה' (נפרד מ'ללא אישור מסכים')
   const id = String(f.row[C.id]).trim().toLowerCase(), cache = CacheService.getScriptCache();
   if (!DEV_RE.test(dev)) return { ok: false, gate: 'reg', error: 'יש לרענן את האפליקציה (סגירה ופתיחה מחדש).' };
   const ck = 'app' + kind + '_' + id + '_' + dev;
