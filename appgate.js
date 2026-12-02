@@ -75,13 +75,13 @@
     const wait = res.gate === 'wait', mail = res.mail ? `<b dir="ltr">${esc(res.mail)}</b>` : 'המייל שרשמת';
     g.innerHTML = `<div class="bx">${head}<div class="ic">${wait ? '⏳' : '✉️'}</div>
       <p>${wait ? `הבקשה נשלחה ✓<br>ממתין לאישור. כשהמכשיר יאושר, יישלח קוד הפעלה ל־${mail}.` : `המכשיר אושר! קוד הפעלה נשלח ל־${mail}.<br>מזינים אותו כאן:`}</p>
-      <label for="agCode">קוד הפעלה (6 ספרות)</label><input id="agCode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+      <label for="agCode">קוד הפעלה (8 ספרות)</label><input id="agCode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
       <button id="agGo">אישור</button>${wait ? '' : '<button class="ln" id="agRs">לא קיבלתי מייל – שליחה חוזרת</button>'}<div class="err" id="agErr"></div>${PH}</div>`;
     const er = g.querySelector('#agErr'), inp = g.querySelector('#agCode');
-    inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); });
+    inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 8); });
     g.querySelector('#agGo').onclick = async () => {
       const b = g.querySelector('#agGo'), code = inp.value;
-      if (code.length !== 6) { er.textContent = 'הקוד הוא 6 ספרות'; return; }
+      if (code.length !== 8) { er.textContent = 'הקוד הוא 8 ספרות'; return; }
       b.disabled = true; er.textContent = '';
       try { const j = await call({action:'appCode', code}); if (j.ok) return finish(); er.textContent = j.error || 'שגיאה'; if (j.gate && j.gate !== res.gate) draw(Object.assign({shul: res.shul}, j)); }
       catch(e){ er.textContent = 'אין חיבור לאינטרנט'; }

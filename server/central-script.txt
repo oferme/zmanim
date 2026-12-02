@@ -537,7 +537,7 @@ function cleanNetzTab_(t) {
 }
 function isOpen_(row) { const v = row[C.open]; return v === true || /^(כן|v|✓|✔|true|1|x)$/i.test(String(v || '').trim()); }
 // ---------- אישור מכשירים לאפליקציות (לוח זמנים / לוח נשמה) ----------
-// לשונית "אפליקציות": כל טלפון / מחשב שנכנס לאפליקציה נרשם (שם מלא + מייל) ומקבל קוד בן 6 ספרות, ייחודי.
+// לשונית "אפליקציות": כל טלפון / מחשב שנכנס לאפליקציה נרשם (שם מלא + מייל) ומקבל קוד בן 8 ספרות, ייחודי.
 // המנהל משנה סטטוס ל"מאושר" → נשלח מייל עם הקוד → המשתמש מזין אותו באפליקציה → המכשיר פעיל. "חסום" = מנותק מיד.
 // מכסה (עמודות 'מכסת אפליקציות' / 'מכסת אפליקציות לוח נשמה'): כמה מכשירים מאושרים לבד. ריק / 0 = כל מכשיר באישור ידני.
 // 'ללא אישור מסכים' מסומן – גם האפליקציות נפתחות בלי רישום.
@@ -559,11 +559,11 @@ function appSheet_() {
   }
   return sh;
 }
-const appCode6_ = v => String(v === undefined || v === null ? '' : v).replace(/\D/g, '').padStart(6, '0');
+const appCode8_ = v => String(v === undefined || v === null ? '' : v).replace(/\D/g, '').padStart(8, '0');
 function appNewCode_(rows) {
-  const used = {}; rows.forEach(r => { used[appCode6_(r[A.code])] = 1; });
+  const used = {}; rows.forEach(r => { used[appCode8_(r[A.code])] = 1; });
   for (let i = 0; i < 200; i++) {
-    const c = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 1000000).padStart(6, '0');
+    const c = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 100000000).padStart(8, '0');
     if (!used[c]) return c;
   }
   throw new Error('לא נמצא קוד פנוי');
@@ -633,7 +633,7 @@ function appAction_(id, b) {
       const tk = 'appTry_' + dev, tries = +(cache.get(tk) || 0);
       if (tries >= 5) return { ok: false, error: 'יותר מדי ניסיונות. נסו שוב בעוד שעה.' };
       if (st !== 'מאושר') return { ok: false, error: 'הבקשה עוד ממתינה לאישור' };
-      if (appCode6_(b.code) !== appCode6_(rows[i][A.code]) || !String(b.code || '').replace(/\D/g, '')) { cache.put(tk, String(tries + 1), 3600); return { ok: false, error: 'הקוד שגוי' }; }
+      if (appCode8_(b.code) !== appCode8_(rows[i][A.code]) || !String(b.code || '').replace(/\D/g, '')) { cache.put(tk, String(tries + 1), 3600); return { ok: false, error: 'הקוד שגוי' }; }
       sh.getRange(i + 1, A.act + 1).setValue(new Date());
       cache.remove(tk);
       return { ok: true };
@@ -645,7 +645,7 @@ function appSendCode_(sh, r) {
   const row = sh.getRange(r, 1, 1, APP_HEAD.length).getValues()[0];
   const mail = String(row[A.mail]).trim(); if (!MAIL_RE.test(mail)) return false;
   const f = findRow_(String(row[A.shul]).trim().toLowerCase()), shul = f ? String(f.row[C.name] || '') : String(row[A.shul]);
-  const code = appCode6_(row[A.code]), app = String(row[A.app]);
+  const code = appCode8_(row[A.code]), app = String(row[A.app]);
   MailApp.sendEmail({
     to: mail, name: 'LuachScreen', subject: 'קוד הפעלה – ' + app + ' – ' + shul + ': ' + code,
     body: 'שלום ' + row[A.name] + ',\n\nהמכשיר שלך אושר לאפליקציית ' + app + ' של ' + shul + '.\nקוד ההפעלה: ' + code + '\n\nפותחים את האפליקציה ומזינים את הקוד.\n\nLuachScreen',
