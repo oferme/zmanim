@@ -585,7 +585,7 @@ function appGate_(f, dev, kind) {
   if (i < 0) return { ok: false, gate: 'reg', shul, error: 'המכשיר לא רשום' };
   const st = String(rows[i][A.status]).trim(), mail = String(rows[i][A.mail]);
   if (st === 'חסום') return { ok: false, gate: 'blocked', shul, error: 'המכשיר הזה אינו מורשה' };
-  if (st !== 'מאושר') return { ok: false, gate: 'wait', shul, mail, error: 'ממתין לאישור המנהל' };
+  if (st !== 'מאושר') return { ok: false, gate: 'wait', shul, mail, error: 'ממתין לאישור' };
   if (!rows[i][A.act]) return { ok: false, gate: 'code', shul, mail, error: 'יש להזין את הקוד שנשלח במייל' };
   sh.getRange(i + 1, A.last + 1).setValue(new Date());
   cache.put(ck, '1', 600);
@@ -632,7 +632,7 @@ function appAction_(id, b) {
     if (b.action === 'appCode') {
       const tk = 'appTry_' + dev, tries = +(cache.get(tk) || 0);
       if (tries >= 5) return { ok: false, error: 'יותר מדי ניסיונות. נסו שוב בעוד שעה.' };
-      if (st !== 'מאושר') return { ok: false, error: 'הבקשה עוד ממתינה לאישור המנהל' };
+      if (st !== 'מאושר') return { ok: false, error: 'הבקשה עוד ממתינה לאישור' };
       if (appCode6_(b.code) !== appCode6_(rows[i][A.code]) || !String(b.code || '').replace(/\D/g, '')) { cache.put(tk, String(tries + 1), 3600); return { ok: false, error: 'הקוד שגוי' }; }
       sh.getRange(i + 1, A.act + 1).setValue(new Date());
       cache.remove(tk);

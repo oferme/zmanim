@@ -56,7 +56,7 @@
     const head = `<h2>${app}${shul}</h2><div class="sh">אישור המכשיר</div>`;
     if (res.gate === 'blocked') { g.innerHTML = `<div class="bx">${head}<div class="ic">⛔</div><p>המכשיר הזה אינו מורשה להשתמש באפליקציה.</p>${PH}</div>`; return; }
     if (res.gate === 'reg') {
-      g.innerHTML = `<div class="bx">${head}<p>כדי להשתמש באפליקציה צריך לרשום את המכשיר. אחרי אישור המנהל יישלח אליך קוד הפעלה במייל.</p>
+      g.innerHTML = `<div class="bx">${head}<p>כדי להשתמש באפליקציה צריך לרשום את המכשיר. אחרי האישור יישלח אליך קוד הפעלה במייל.</p>
         <label for="agName">שם מלא</label><input id="agName" autocomplete="name">
         <label for="agMail">מייל</label><input id="agMail" type="email" dir="ltr" autocomplete="email" inputmode="email">
         <button id="agGo">שליחת בקשה</button><div class="err" id="agErr"></div>${PH}</div>`;
@@ -74,7 +74,7 @@
     // wait / code
     const wait = res.gate === 'wait', mail = res.mail ? `<b dir="ltr">${esc(res.mail)}</b>` : 'המייל שרשמת';
     g.innerHTML = `<div class="bx">${head}<div class="ic">${wait ? '⏳' : '✉️'}</div>
-      <p>${wait ? `הבקשה נשלחה ✓<br>ממתין לאישור המנהל. כשהמכשיר יאושר, יישלח קוד הפעלה ל־${mail}.` : `המכשיר אושר! קוד הפעלה נשלח ל־${mail}.<br>מזינים אותו כאן:`}</p>
+      <p>${wait ? `הבקשה נשלחה ✓<br>ממתין לאישור. כשהמכשיר יאושר, יישלח קוד הפעלה ל־${mail}.` : `המכשיר אושר! קוד הפעלה נשלח ל־${mail}.<br>מזינים אותו כאן:`}</p>
       <label for="agCode">קוד הפעלה (6 ספרות)</label><input id="agCode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
       <button id="agGo">אישור</button>${wait ? '' : '<button class="ln" id="agRs">לא קיבלתי מייל – שליחה חוזרת</button>'}<div class="err" id="agErr"></div>${PH}</div>`;
     const er = g.querySelector('#agErr'), inp = g.querySelector('#agCode');
