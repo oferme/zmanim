@@ -14,10 +14,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzk_q8nwWNNXzr2UYee4WPW
 const SHEET = 'בתי כנסת';
 // כל שורה = "היכל" אחד: הגדרות, הודעות וקישור משלו. כמה היכלות של אותו בית כנסת – אותו שם בעמודה "ארגון".
 // עמודות: מזהה | שם | קישור למסמך | פעיל | גרסה | מייל גבאי | קישור למסך | הערות | מפתח | הגדרות | קישור להגדרות | ארגון | מספר מסכים
-const HEAD = ['מזהה', 'שם (היכל)', 'קישור למסמך', 'פעיל', 'גרסה', 'מייל גבאי', 'קישור למסך', 'הערות', 'מפתח', 'הגדרות', 'קישור להגדרות', 'ארגון', 'מספר מסכים', 'נוסח', 'קישור למסך 2', 'לוח נשמה', 'קובץ לוח נשמה', 'קישור למסך לוח נשמה', 'קישור לאפליקציית לוח נשמה', 'תיקיית בית הכנסת', 'ללא אישור מסך רגיל', 'מציג את בית הכנסת', 'מכסת אפליקציות', 'מכסת אפליקציות לוח נשמה', 'ללא אישור אפליקציה', 'ללא אישור אפליקציה לוח נשמה', 'ללא אישור מסך תמונה', 'ללא אישור מסך לוח נשמה', 'מסך תמונה בתשלום', 'שעות מסך תמונה בחודש', 'שעות לוח נשמה בחודש', 'תזמון מסכים', 'מכסת אפליקציות תזמון', 'ללא אישור אפליקציה תזמון'];
+const HEAD = ['מזהה', 'שם (היכל)', 'קישור למסמך', 'פעיל', 'גרסה', 'מייל גבאי', 'קישור למסך', 'הערות', 'מפתח', 'הגדרות', 'קישור להגדרות', 'ארגון', 'מספר מסכים', 'נוסח', 'קישור למסך 2', 'לוח נשמה', 'קובץ לוח נשמה', 'קישור למסך לוח נשמה', 'קישור לאפליקציית לוח נשמה', 'תיקיית בית הכנסת', 'ללא אישור מסך רגיל', 'מציג את בית הכנסת', 'מכסת אפליקציות', 'מכסת אפליקציות לוח נשמה', 'ללא אישור אפליקציה', 'ללא אישור אפליקציה לוח נשמה', 'ללא אישור מסך תמונה', 'ללא אישור מסך לוח נשמה', 'מסך תמונה בתשלום', 'שעות מסך תמונה בחודש', 'שעות לוח נשמה בחודש', 'תזמון מסכים', 'מכסת אפליקציות תזמון', 'ללא אישור אפליקציה תזמון', 'קישור לאפליקציית תזמון'];
 // מיקום כל עמודה נקבע לפי הכותרת שלה בשורה 1 (כך שאפשר להזיז / להוסיף עמודות בגיליון בלי לשבור את המערכת)
-const COL_KEYS = ['id', 'name', 'doc', 'active', 'ver', 'email', 'display', 'notes', 'key', 'settings', 'settingsLink', 'org', 'screens', 'nusach', 'display2', 'nesh', 'neshFile', 'neshDisplay', 'neshApp', 'folder', 'open', 'mirror', 'appQ', 'appQn', 'openApp', 'openAppN', 'openS2', 'openN', 'paidS2', 'hS2', 'hN', 'sched', 'appQt', 'openAppT'];
-let C = { id: 0, name: 1, doc: 2, active: 3, ver: 4, email: 5, display: 6, notes: 7, key: 8, settings: 9, settingsLink: 10, org: 11, screens: 12, nusach: 13, display2: 14, nesh: 15, neshFile: 16, neshDisplay: 17, neshApp: 18, folder: 19, open: 20, mirror: 21, appQ: 22, appQn: 23, openApp: 24, openAppN: 25, openS2: 26, openN: 27, paidS2: 28, hS2: 29, hN: 30, sched: 31, appQt: 32, openAppT: 33 };
+const COL_KEYS = ['id', 'name', 'doc', 'active', 'ver', 'email', 'display', 'notes', 'key', 'settings', 'settingsLink', 'org', 'screens', 'nusach', 'display2', 'nesh', 'neshFile', 'neshDisplay', 'neshApp', 'folder', 'open', 'mirror', 'appQ', 'appQn', 'openApp', 'openAppN', 'openS2', 'openN', 'paidS2', 'hS2', 'hN', 'sched', 'appQt', 'openAppT', 'schedLink'];
+let C = { id: 0, name: 1, doc: 2, active: 3, ver: 4, email: 5, display: 6, notes: 7, key: 8, settings: 9, settingsLink: 10, org: 11, screens: 12, nusach: 13, display2: 14, nesh: 15, neshFile: 16, neshDisplay: 17, neshApp: 18, folder: 19, open: 20, mirror: 21, appQ: 22, appQn: 23, openApp: 24, openAppN: 25, openS2: 26, openN: 27, paidS2: 28, hS2: 29, hN: 30, sched: 31, appQt: 32, openAppT: 33, schedLink: 34 };
 function mapCols_(sh) {
   const last = Math.max(sh.getLastColumn(), 1);
   const h = sh.getRange(1, 1, 1, last).getValues()[0].map(x => String(x).replace(/\s+/g, ' ').trim());
@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 37;
+const SERVER_BUILD = 38;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -313,7 +313,7 @@ function addShul() {
   const sh = sheet_();
   const nScr = Math.max(1, parseInt(scr, 10) || 1);
   sh.appendRow(rowOf_({ id, name, doc: doc.getUrl(), active: 'כן', ver: 1, email, display, key, settings: JSON.stringify(defaults_(name)),
-    settingsLink: sLink, org: org || name, screens: nScr, nusach, folder: folder.getUrl(), display2: nScr >= 2 ? display + '&screen=2' : '' }));
+    settingsLink: sLink, schedLink: schedLink_(id, key), org: org || name, screens: nScr, nusach, folder: folder.getUrl(), display2: nScr >= 2 ? display + '&screen=2' : '' }));
 
   if (email) {
     try {
@@ -352,6 +352,7 @@ function fillMissingLinks() {
     let key = String(rows[i][C.key] || '');
     if (!key) { key = newKey_(); sh.getRange(i + 1, C.key + 1).setValue(key); n++; }
     sh.getRange(i + 1, C.settingsLink + 1).setValue(settingsLink_(id, key));
+    sh.getRange(i + 1, C.schedLink + 1).setValue(schedLink_(id, key));   // אפליקציית תזמון המסכים
     sh.getRange(i + 1, C.display + 1).setValue(DISPLAY_URL + '?shul=' + id);
     // קישור למסך 2 – רק כשמספר המסכים 2 ומעלה
     sh.getRange(i + 1, C.display2 + 1).setValue((parseInt(rows[i][C.screens], 10) || 1) >= 2 ? DISPLAY_URL + '?shul=' + id + '&screen=2' : '');
@@ -819,6 +820,7 @@ function ensureUsageTrigger_() {
   } catch (e) { Logger.log(e); }
 }
 // אפליקציית תזמון המסכים
+const schedLink_ = (id, key) => DISPLAY_URL + 'schedule/?shul=' + encodeURIComponent(id) + '&key=' + encodeURIComponent(key);
 function schedLoad_(id, key, dev) {
   const f = id ? findRow_(id) : null;
   if (!f || !key || String(f.row[C.key]) !== key) return { ok: false, error: 'הקישור אינו תקין. יש לפנות למנהל המערכת.' };
