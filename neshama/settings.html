@@ -98,11 +98,15 @@ nav button.on{color:var(--gold2)}
 .err-screen{flex:1;display:grid;place-items:center;text-align:center;padding:30px;color:var(--muted);font-size:18px;line-height:1.7}
 .toast{position:fixed;bottom:calc(84px + var(--safe-b));left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--gold);color:var(--text);padding:10px 18px;border-radius:999px;font-size:14px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
 .toast.on{opacity:1}
+.free{margin:6px 0 10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(226,184,87,.45);background:rgba(226,184,87,.1);font-size:14px;line-height:1.5}
+.free.full{border-color:#e0786a;background:rgba(224,120,106,.12)}
+.add:disabled{opacity:.45}
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="tt"><h1 id="title">לוח נשמה</h1><div class="sub" id="subTitle">ניהול השמות והתצוגה</div></div>
+  <span id="appNav"></span>
   <span class="chip-status" id="status">טוען…</span>
 </header>
 <main id="main" hidden>
@@ -113,6 +117,7 @@ nav button.on{color:var(--gold2)}
     </div>
     <div class="seg" id="sortSel" data-vals="next,abc,date" data-labels="היארצייט הקרוב,א-ב,לפי תאריך"></div>
     <div class="count" id="count"></div>
+    <div class="free" id="free" hidden></div>
     <button type="button" class="add" id="addBtn">+ הוספת נפטר</button>
     <div class="list" id="list"></div>
   </section>
@@ -213,6 +218,12 @@ function drawList(){
   const ord = r => !r.ok ? 9999 : ((r.m >= 7 ? r.m - 7 : r.m + 6) * 31 + r.d);
   rows.sort((a, b) => SORT === 'abc' ? a.o.n.localeCompare(b.o.n, 'he') : SORT === 'date' ? ord(a) - ord(b) : ((a.inDays ?? 9999) - (b.inDays ?? 9999)) || a.o.n.localeCompare(b.o.n, 'he'));
   $('count').textContent = LIST.length ? (q ? `${rows.length} מתוך ${LIST.length} שמות` : `${LIST.length} שמות בלוח`) : '';
+  // בלי מסך לוח נשמה בתשלום: עד 12 שמות (אפשר למחוק ולהוסיף אחר)
+  const MAX = +(D && D.max) || 0, full = MAX && LIST.length >= MAX;
+  $('free').hidden = !MAX;
+  $('free').innerHTML = MAX ? (full ? `הגעתם ל-${MAX} שמות – המקסימום בלי מסך לוח נשמה. כדי להוסיף שם צריך למחוק שם אחר, או להוסיף מסך לוח נשמה.` : `בלי מסך לוח נשמה אפשר עד ${MAX} שמות (נשארו ${MAX - LIST.length}). השמות מופיעים בפס היארצייט במסך הרגיל.`) : '';
+  $('free').classList.toggle('full', !!full);
+  $('addBtn').disabled = !!full;
   $('list').innerHTML = rows.length ? rows.map(r => {
     const t = r.o.t ? ' ' + r.o.t : '';
     const sub = r.ok ? 'נלב״ע ' + HEB.fmt({d: r.d, m: r.m, y: r.y}, true) + (r.fix ? ' · יארצייט קבוע: ' + HEB.gem(r.fix.d) + ' ' + HEB.monthName(r.fix.m) : '') + (r.o.note ? ' · ' + r.o.note : '') : 'חסר תאריך פטירה תקין';
@@ -363,6 +374,7 @@ async function load(){
   if(AppGate.is(D)){ status('', ''); AppGate.show(D, {api: API, shul: SHUL, key: KEY, kind: 'n', done: load}); return; }   // מכשיר שעוד לא אושר – רישום / קוד
   if(!D.ok){ fail(D.error || 'הקישור אינו תקין.'); return; }
   LIST = D.list || []; SET = Object.assign({}, D.set); PLACE = D.place || {};
+  AppGate.nav($("appNav"), "n", SHUL, KEY);
   $('title').textContent = D.name || 'לוח נשמה'; $('subTitle').textContent = 'לוח נשמה – שמות ותצוגה'; document.title = 'לוח נשמה – ' + (D.name || '');
   $('main').hidden = false; $('nav').hidden = false;
   segment($('sortSel'), SORT, v => { SORT = v; drawList(); });

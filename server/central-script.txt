@@ -14,10 +14,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzk_q8nwWNNXzr2UYee4WPW
 const SHEET = 'בתי כנסת';
 // כל שורה = "היכל" אחד: הגדרות, הודעות וקישור משלו. כמה היכלות של אותו בית כנסת – אותו שם בעמודה "ארגון".
 // עמודות: מזהה | שם | קישור למסמך | פעיל | גרסה | מייל גבאי | קישור למסך | הערות | מפתח | הגדרות | קישור להגדרות | ארגון | מספר מסכים
-const HEAD = ['מזהה', 'שם (היכל)', 'קישור למסמך', 'פעיל', 'גרסה', 'מייל גבאי', 'קישור למסך', 'הערות', 'מפתח', 'הגדרות', 'קישור להגדרות', 'ארגון', 'מספר מסכים', 'נוסח', 'קישור למסך 2', 'לוח נשמה', 'קובץ לוח נשמה', 'קישור למסך לוח נשמה', 'קישור לאפליקציית לוח נשמה', 'תיקיית בית הכנסת', 'ללא אישור מסך רגיל', 'מציג את בית הכנסת', 'מכסת אפליקציות', 'מכסת אפליקציות לוח נשמה', 'ללא אישור אפליקציה', 'ללא אישור אפליקציה לוח נשמה', 'ללא אישור מסך תמונה', 'ללא אישור מסך לוח נשמה'];
+const HEAD = ['מזהה', 'שם (היכל)', 'קישור למסמך', 'פעיל', 'גרסה', 'מייל גבאי', 'קישור למסך', 'הערות', 'מפתח', 'הגדרות', 'קישור להגדרות', 'ארגון', 'מספר מסכים', 'נוסח', 'קישור למסך 2', 'לוח נשמה', 'קובץ לוח נשמה', 'קישור למסך לוח נשמה', 'קישור לאפליקציית לוח נשמה', 'תיקיית בית הכנסת', 'ללא אישור מסך רגיל', 'מציג את בית הכנסת', 'מכסת אפליקציות', 'מכסת אפליקציות לוח נשמה', 'ללא אישור אפליקציה', 'ללא אישור אפליקציה לוח נשמה', 'ללא אישור מסך תמונה', 'ללא אישור מסך לוח נשמה', 'מסך תמונה בתשלום', 'שעות מסך תמונה בחודש', 'שעות לוח נשמה בחודש', 'תזמון מסכים', 'מכסת אפליקציות תזמון', 'ללא אישור אפליקציה תזמון'];
 // מיקום כל עמודה נקבע לפי הכותרת שלה בשורה 1 (כך שאפשר להזיז / להוסיף עמודות בגיליון בלי לשבור את המערכת)
-const COL_KEYS = ['id', 'name', 'doc', 'active', 'ver', 'email', 'display', 'notes', 'key', 'settings', 'settingsLink', 'org', 'screens', 'nusach', 'display2', 'nesh', 'neshFile', 'neshDisplay', 'neshApp', 'folder', 'open', 'mirror', 'appQ', 'appQn', 'openApp', 'openAppN', 'openS2', 'openN'];
-let C = { id: 0, name: 1, doc: 2, active: 3, ver: 4, email: 5, display: 6, notes: 7, key: 8, settings: 9, settingsLink: 10, org: 11, screens: 12, nusach: 13, display2: 14, nesh: 15, neshFile: 16, neshDisplay: 17, neshApp: 18, folder: 19, open: 20, mirror: 21, appQ: 22, appQn: 23, openApp: 24, openAppN: 25, openS2: 26, openN: 27 };
+const COL_KEYS = ['id', 'name', 'doc', 'active', 'ver', 'email', 'display', 'notes', 'key', 'settings', 'settingsLink', 'org', 'screens', 'nusach', 'display2', 'nesh', 'neshFile', 'neshDisplay', 'neshApp', 'folder', 'open', 'mirror', 'appQ', 'appQn', 'openApp', 'openAppN', 'openS2', 'openN', 'paidS2', 'hS2', 'hN', 'sched', 'appQt', 'openAppT'];
+let C = { id: 0, name: 1, doc: 2, active: 3, ver: 4, email: 5, display: 6, notes: 7, key: 8, settings: 9, settingsLink: 10, org: 11, screens: 12, nusach: 13, display2: 14, nesh: 15, neshFile: 16, neshDisplay: 17, neshApp: 18, folder: 19, open: 20, mirror: 21, appQ: 22, appQn: 23, openApp: 24, openAppN: 25, openS2: 26, openN: 27, paidS2: 28, hS2: 29, hN: 30, sched: 31, appQt: 32, openAppT: 33 };
 function mapCols_(sh) {
   const last = Math.max(sh.getLastColumn(), 1);
   const h = sh.getRange(1, 1, 1, last).getValues()[0].map(x => String(x).replace(/\s+/g, ' ').trim());
@@ -27,7 +27,9 @@ function mapCols_(sh) {
     if (j < 0 && k === 'name') j = h.findIndex(x => /^שם/.test(x));
     if (j < 0 && k === 'open') { j = h.indexOf('ללא אישור מסכים'); if (j >= 0) { sh.getRange(1, j + 1).setValue(HEAD[i]); h[j] = HEAD[i]; } }   // השם הישן – משנים במקום
     if (j < 0) { j = next++; sh.getRange(1, j + 1).setValue(HEAD[i]).setFontWeight('bold'); h[j] = HEAD[i];   // עמודה חסרה – נוספת בסוף
-      if (/^open/.test(k)) { try { sh.getRange(2, j + 1, Math.max(sh.getMaxRows() - 1, 1), 1).insertCheckboxes(); } catch (e) {} } }
+      if (/^open|^paid/.test(k)) { try { sh.getRange(2, j + 1, Math.max(sh.getMaxRows() - 1, 1), 1).insertCheckboxes(); } catch (e) {} }
+      // 'מסך תמונה בתשלום' – בתי כנסת שכבר קיימים מסומנים כמשלמים (כדי שמסך התמונה שלהם ימשיך לעבוד כרגיל)
+      if (k === 'paidS2' && sh.getLastRow() > 1) { try { sh.getRange(2, j + 1, sh.getLastRow() - 1, 1).setValue(true); } catch (e) {} } }
     m[k] = j;
   });
   C = m;
@@ -117,6 +119,7 @@ function onOpen() {
     .addItem('הוספת הסבר "שני מסכים" למסמכי ההודעות', 'addScreenNotes')
     .addItem('הפעלת לוח נשמה לבית כנסת', 'neshEnable')
     .addItem('שליחת קודים לאפליקציות שאושרו', 'sendAppCodes')
+    .addItem('שימוש חודשי – עדכון שורות החודש', 'usageMonthly')
     .addItem('התקנה ראשונית', 'setup')
     .addSeparator()
     .addItem('עדכון הקוד מ-GitHub', 'updateFromGithub')
@@ -274,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 36;
+const SERVER_BUILD = 37;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -418,6 +421,7 @@ function doGet(e) {
   const id = String(p.shul || '').trim().toLowerCase();
   if (p.page === 'settings') return settingsPage_(id, String(p.key || ''));
   if (p.page === 'api') return json_(apiLoad_(id, String(p.key || ''), String(p.dev || '')));
+  if (p.page === 'tapi') return json_(schedLoad_(id, String(p.key || ''), String(p.dev || '')));   // אפליקציית תזמון המסכים
   if (p.page === 'napi') return json_(neshLoad_(id, String(p.key || ''), String(p.dev || '')));   // אפליקציית לוח הנשמה
 
   const out = (t) => ContentService.createTextOutput(t).setMimeType(ContentService.MimeType.TEXT);
@@ -434,6 +438,7 @@ function doGet(e) {
   const scr = String(p.screen || '') === '2' ? 2 : 1;   // מסך שני של אותו היכל: ...&screen=2
   const cache = CacheService.getScriptCache();
   if (what === 'neshama') return neshDisplay_(id, p, cache);   // מסך לוח הנשמה (JSON)
+  if (what === 'use') return json_(useReport_(id, p, cache));   // מדידת זמן של מסך שלא שולם (מסך תמונה / לוח נשמה)
   if (what === 'hal' || what === 'haltest') {   // פס ההלכות של היום (מספריא, דרך השרת – עובר גם בסינון)
     if (what === 'haltest') return json_(halTest_(String(p.book || 'Mishnah Berurah')));
     const f = findRow_(viewId_(id)); const st = f ? parseJson_(f.row[C.settings]) || {} : {};
@@ -462,8 +467,11 @@ function doGet(e) {
   }
   if (what !== 'version' && what !== 'zoom') {   // אישור מסך (לא נדרש לבדיקת גרסה ולתוכנת הזום במחשב)
     const dev = String(p.dev || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
-    const err = checkDevice_(id, dev, String(p.code || '').replace(/\D/g, '').slice(0, 6), cache, scr === 2 ? 's2' : '');
-    if (err) return out(err);
+    if (p.visit === '1') { if (!devVisit_(id, dev, cache)) return out('ERR:DEVICE:' + (String(p.code || '').replace(/\D/g, '').slice(0, 6) || '----')); }   // מסך שעבר זמנית לתצוגה אחרת (לחיצה כפולה / תזמון)
+    else {
+      const err = checkDevice_(id, dev, String(p.code || '').replace(/\D/g, '').slice(0, 6), cache, scr === 2 ? 's2' : '');
+      if (err) return out(err);
+    }
   }
   const ck = what + 'shul_' + id + (scr === 2 ? '_2' : '');
   const hit = cache.get(ck);
@@ -499,6 +507,7 @@ function doGet(e) {
     if (s) {   // הגדרות מהטופס גוברות על שורות ! במסמך (חוץ מטבלת נץ)
       text = text.split(/\r?\n/).filter(l => !/^\s*!/.test(l) || /טבלת נץ/.test(l)).join('\n') + '\n' + settingsLines_(s, scr);
     }
+    text += '\n' + screenLines_(f0.row);
     text += '\n! גרסת מערכת: ' + ver + '\n! גרסת שרת: ' + SERVER_BUILD;
   }
   cache.put(ck, text, 60);
@@ -560,7 +569,8 @@ function isOpen_(row, col) { const v = row[C[col || 'open']]; return v === true 
 const APP_SHEET = 'אפליקציות';
 const APP_HEAD = ['מזהה מכשיר', 'בית כנסת (מזהה)', 'אפליקציה', 'שם מלא', 'מייל', 'מכשיר', 'קוד', 'סטטוס', 'נרשם', 'נראה לאחרונה', 'קוד נשלח', 'הופעל', 'הערות'];
 const A = { dev: 0, shul: 1, app: 2, name: 3, mail: 4, ua: 5, code: 6, status: 7, first: 8, last: 9, sent: 10, act: 11, notes: 12 };
-const APP_NAME = { z: 'לוח זמנים', n: 'לוח נשמה' };
+const APP_NAME = { z: 'לוח זמנים', n: 'לוח נשמה', t: 'תזמון מסכים' };
+const APP_Q = { z: 'appQ', n: 'appQn', t: 'appQt' }, APP_OPEN = { z: 'openApp', n: 'openAppN', t: 'openAppT' };
 const DEV_RE = /^[a-z0-9]{12,40}$/;
 const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function appSheet_() {
@@ -592,7 +602,7 @@ function appFind_(rows, id, dev, kind) {
 }
 // null = מותר. אחרת: { ok:false, gate:'reg'|'wait'|'code'|'blocked', ... }
 function appGate_(f, dev, kind) {
-  if (isOpen_(f.row, kind === 'n' ? 'openAppN' : 'openApp')) return null;   // 'ללא אישור אפליקציה' / 'ללא אישור אפליקציה לוח נשמה' (נפרד מ'ללא אישור מסכים')
+  if (isOpen_(f.row, APP_OPEN[kind] || 'openApp')) return null;   // 'ללא אישור אפליקציה' / 'ללא אישור אפליקציה לוח נשמה' (נפרד מ'ללא אישור מסכים')
   const id = String(f.row[C.id]).trim().toLowerCase(), cache = CacheService.getScriptCache();
   if (!DEV_RE.test(dev)) return { ok: false, gate: 'reg', error: 'יש לרענן את האפליקציה (סגירה ופתיחה מחדש).' };
   const ck = 'app' + kind + '_' + id + '_' + dev;
@@ -611,7 +621,7 @@ function appGate_(f, dev, kind) {
 function appAction_(id, b) {
   const f = id ? findRow_(id) : null;
   if (!f || String(f.row[C.key]) !== String(b.key)) return { ok: false, error: 'הקישור אינו תקין. יש לפנות למנהל המערכת.' };
-  const kind = b.kind === 'n' ? 'n' : 'z', dev = String(b.dev || ''), cache = CacheService.getScriptCache();
+  const kind = APP_NAME[b.kind] ? b.kind : 'z', dev = String(b.dev || ''), cache = CacheService.getScriptCache();
   if (b.action === 'appCheck') return appGate_(f, dev, kind) || { ok: true };
   if (!DEV_RE.test(dev)) return { ok: false, error: 'יש לרענן את האפליקציה' };
   const lock = LockService.getScriptLock(); lock.waitLock(15000);
@@ -628,7 +638,7 @@ function appAction_(id, b) {
       }
       let approved = 0;
       for (let r = 1; r < rows.length; r++) if (String(rows[r][A.shul]).trim().toLowerCase() === id && String(rows[r][A.app]).trim() === APP_NAME[kind] && String(rows[r][A.status]).trim() === 'מאושר') approved++;
-      const quota = parseInt(f.row[kind === 'n' ? C.appQn : C.appQ], 10) || 0, auto = approved < quota, now = new Date();
+      const quota = parseInt(f.row[C[APP_Q[kind]]], 10) || 0, auto = approved < quota, now = new Date();
       sh.appendRow([dev, id, APP_NAME[kind], name, mail, ua, '', auto ? 'מאושר' : 'ממתין', now, now, '', '', '']);
       const r = sh.getLastRow();
       sh.getRange(r, A.code + 1).setNumberFormat('@').setValue(appNewCode_(rows));
@@ -699,6 +709,130 @@ function sendAppCodes() {
   for (let i = 1; i < rows.length; i++) if (String(rows[i][A.status]).trim() === 'מאושר' && !rows[i][A.sent] && appSendCode_(sh, i + 1)) n++;
   SpreadsheetApp.getUi().alert(n ? 'נשלחו ' + n + ' קודים במייל.' : 'אין שורות מאושרות שמחכות לקוד. מעכשיו – כל אישור שולח את הקוד לבד.');
 }
+// ---------- מסכים בתשלום, תזמון ומדידת שימוש ----------
+// 'מסך תמונה בתשלום' (תיבת סימון) / 'לוח נשמה' (מכסת מסכי לוח נשמה > 0) = שולם. מסך שלא שולם: מוצג בלחיצה כפולה או בתזמון
+// לפי מכסת שעות בחודש ('שעות מסך תמונה בחודש' / 'שעות לוח נשמה בחודש', ריק = שעה). הזמן נספר בלשונית "שימוש חודשי".
+const NESH_FREE = 12;   // לוח נשמה שלא שולם: עד 12 שמות
+const paidS2_ = row => isOpen_(row, 'paidS2');
+const paidN_ = row => parseInt(row[C.nesh], 10) > 0;
+function hoursOf_(row, view) {
+  const raw = String(row[C[view === 'n' ? 'hN' : 'hS2']] === undefined ? '' : row[C[view === 'n' ? 'hN' : 'hS2']]).trim();
+  const v = parseFloat(raw); return raw !== '' && isFinite(v) && v >= 0 ? v : 1;
+}
+function cleanSched_(x) {
+  x = x || {};
+  const T = v => /^\d{1,2}:\d{2}$/.test(v) ? v : '', Dt = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+  return { guard: x.guard !== false, rules: (x.rules || []).slice(0, 40).map(r => ({
+    v: r.v === 'n' ? 'n' : 'pic', days: (r.days || []).map(Number).filter(d => d >= 0 && d <= 6).slice(0, 7),
+    from: T(r.from), to: T(r.to), d1: Dt(r.d1), d2: Dt(r.d2), on: r.on !== false })).filter(r => r.from && r.to) };
+}
+// שורות למסך: מה שולם, האם יש לוח נשמה, והתזמון
+function screenLines_(row) {
+  return ['! מסך תמונה בתשלום: ' + (paidS2_(row) ? 'כן' : 'לא'), '! לוח נשמה בתשלום: ' + (paidN_(row) ? 'כן' : 'לא'),
+    '! יש לוח נשמה: ' + (neshFileId_(row) ? 'כן' : 'לא'), '! תזמון מסכים: ' + JSON.stringify(cleanSched_(parseJson_(row[C.sched])))].join('\n');
+}
+// מסך שעובר זמנית לתצוגה אחרת: מספיק שהוא מאושר בבית הכנסת (כמסך רגיל / תמונה או כמסך לוח נשמה). לא נרשם מחדש
+function devVisit_(id, dev, cache) {
+  if (!dev) return false;
+  const ck = 'devv_' + id + '_' + dev; if (cache.get(ck) === '1') return true;
+  const f = findRow_(id); if (!f) return false;
+  if (isOpen_(f.row, 'open') || isOpen_(f.row, 'openS2') || isOpen_(f.row, 'openN')) return true;
+  const rows = devSheet_().getDataRange().getValues(), labels = [id, id + ' לוח נשמה'];
+  const ok = rows.some((r, i) => i && String(r[D.dev]) === dev && String(r[D.status]).trim() === 'מאושר' && labels.includes(String(r[D.shul]).trim().toLowerCase()));
+  if (ok) cache.put(ck, '1', 600);
+  return ok;
+}
+// לשונית "שימוש חודשי": שורה לכל חודש × בית כנסת × מסך שלא שולם
+const USE_SHEET = 'שימוש חודשי';
+const USE_HEAD = ['חודש', 'בית כנסת (מזהה)', 'שם', 'מסך', 'מוקצב (שעות)', 'בשימוש (שעות)', 'דקות', 'התראה 80% נשלחה'];
+const U = { month: 0, shul: 1, name: 2, view: 3, lim: 4, used: 5, min: 6, alert: 7 };
+const USE_NAME = { s2: 'מסך תמונה', n: 'לוח נשמה' };
+function useSheet_() {
+  const ss = sheet_().getParent();
+  let sh = ss.getSheetByName(USE_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(USE_SHEET); sh.appendRow(USE_HEAD); sh.setFrozenRows(1); sh.setRightToLeft(true);
+    sh.getRange(1, 1, 1, USE_HEAD.length).setFontWeight('bold');
+    try { sh.getRange(2, 1, 1000, 1).setNumberFormat('@'); } catch (e) {}
+    try {   // צבע: צהוב מ-80% מהמכסה, אדום כשהמכסה נגמרה
+      const rg = sh.getRange(2, U.used + 1, 1000, 1);
+      const red = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($E2>0,$F2>=$E2)').setBackground('#f4c7c3').setFontColor('#8c1d18').setRanges([rg]).build();
+      const yel = SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($E2>0,$F2>=0.8*$E2)').setBackground('#fce8b2').setFontColor('#7a5a00').setRanges([rg]).build();
+      sh.setConditionalFormatRules([red, yel]);
+    } catch (e) {}
+  }
+  return sh;
+}
+const monthKey_ = () => Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'MM/yyyy');
+// מוסיף דקות (add) לשורה של החודש ומחזיר {used, limit} בדקות. יוצר את השורה אם אין
+function useRow_(f, view, add) {
+  const id = String(f.row[C.id]).trim().toLowerCase(), mk = monthKey_(), lim = hoursOf_(f.row, view);
+  const lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try {
+    const sh = useSheet_(), rows = sh.getDataRange().getValues();
+    let r = -1;
+    for (let i = 1; i < rows.length; i++) if (String(rows[i][U.month]) === mk && String(rows[i][U.shul]).trim().toLowerCase() === id && String(rows[i][U.view]) === USE_NAME[view]) { r = i; break; }
+    let min = r > 0 ? (+rows[r][U.min] || 0) : 0, alerted = r > 0 && !!rows[r][U.alert];
+    min += add;
+    const vals = [mk, id, String(f.row[C.name] || id), USE_NAME[view], lim, Math.round(min / 6) / 10, min, alerted ? rows[r][U.alert] : ''];
+    if (!alerted && lim > 0 && min >= lim * 60 * 0.8) {   // מייל למנהל – פעם אחת בחודש לכל שורה
+      try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'LuachScreen: ' + vals[2] + ' – ' + USE_NAME[view] + ' הגיע ל-80% מהמכסה',
+        vals[2] + ' (' + id + ') השתמשו ב-' + vals[5] + ' שעות מתוך ' + lim + ' שעות של ' + USE_NAME[view] + ' בחודש ' + mk + '.\nהזדמנות להציע להם לשלם על המסך.'); } catch (e) {}
+      vals[7] = new Date();
+    }
+    if (r > 0) { if (add || +rows[r][U.lim] !== lim || alerted !== !!vals[7]) sh.getRange(r + 1, 1, 1, vals.length).setValues([vals]); }
+    else { sh.appendRow(vals); sh.getRange(sh.getLastRow(), 1).setNumberFormat('@').setValue(mk); }
+    return { used: min, limit: Math.round(lim * 60) };
+  } finally { lock.releaseLock(); }
+}
+// המסך מדווח כל כמה דקות כמה זמן הוצג מסך שלא שולם. מחזיר כמה דקות נשארו החודש
+function useReport_(id, p, cache) {
+  const dev = String(p.dev || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
+  if (!devVisit_(id, dev, cache)) return { ok: false, err: 'ERR:DEVICE' };
+  const f = findRow_(id); if (!f) return { ok: false, err: 'ERR:NOT_FOUND' };
+  const view = p.view === 'n' ? 'n' : 's2';
+  if (view === 'n' ? paidN_(f.row) : paidS2_(f.row)) return { ok: true, paid: true };
+  ensureUsageTrigger_();
+  const u = useRow_(f, view, Math.max(0, Math.min(10, parseInt(p.min, 10) || 0)));
+  return { ok: true, paid: false, used: u.used, limit: u.limit, left: Math.max(0, u.limit - u.used) };
+}
+// כל יום (טריגר): שורות החודש לכל בית כנסת עם מסך שלא שולם. גם מהתפריט
+function usageMonthly() {
+  const sh = sheet_(), rows = sh.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    const row = rows[i], id = String(row[C.id] || '').trim().toLowerCase();
+    if (!id || String(row[C.active]).trim() === 'לא') continue;
+    const f = { sh, r: i + 1, row };
+    if (!paidS2_(row)) useRow_(f, 's2', 0);
+    if (!paidN_(row)) useRow_(f, 'n', 0);
+  }
+  ensureUsageTrigger_();
+  try { SpreadsheetApp.getUi().alert('שורות החודש בלשונית "' + USE_SHEET + '" עודכנו.'); } catch (e) {}
+}
+function ensureUsageTrigger_() {
+  try {
+    const pr = PropertiesService.getScriptProperties();
+    if (pr.getProperty('USE_TRIGGER') === '1') return;
+    if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'usageMonthly'))
+      ScriptApp.newTrigger('usageMonthly').timeBased().everyDays(1).atHour(1).create();
+    pr.setProperty('USE_TRIGGER', '1');
+  } catch (e) { Logger.log(e); }
+}
+// אפליקציית תזמון המסכים
+function schedLoad_(id, key, dev) {
+  const f = id ? findRow_(id) : null;
+  if (!f || !key || String(f.row[C.key]) !== key) return { ok: false, error: 'הקישור אינו תקין. יש לפנות למנהל המערכת.' };
+  { const g = appGate_(f, dev, 't'); if (g) return g; }
+  const use = {};
+  ['s2', 'n'].forEach(v => { if (!(v === 'n' ? paidN_(f.row) : paidS2_(f.row))) { try { use[v] = useRow_(f, v, 0); } catch (e) {} } });
+  return { ok: true, name: String(f.row[C.name] || id), sched: cleanSched_(parseJson_(f.row[C.sched])), paid: { s2: paidS2_(f.row), n: paidN_(f.row) }, use, hasNesh: !!neshFileId_(f.row) };
+}
+function schedSave_(id, sched) {
+  const f = findRow_(id);
+  f.sh.getRange(f.r, C.sched + 1).setValue(JSON.stringify(cleanSched_(sched)));
+  CacheService.getScriptCache().removeAll(['shul_' + id, 'shul_' + id + '_2']);
+  return { ok: true };
+}
 // ---------- API לאפליקציית ההגדרות ----------
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function apiLoad_(id, key, dev) {
@@ -716,14 +850,15 @@ function doPost(e) {
     const id = String(b.shul || '').toLowerCase();
     // אפליקציות: רישום מכשיר / קוד / שליחה חוזרת – ושאר הפעולות רק ממכשיר מאושר
     if (/^app(Reg|Code|Resend|Check)$/.test(String(b.action))) return json_(appAction_(id, b));
-    { const kind = /^n(put|del|set)$/.test(String(b.action)) ? 'n' : 'z', f = findRow_(id);
+    { const kind = /^n(put|del|set)$/.test(String(b.action)) ? 'n' : /^t(set)$/.test(String(b.action)) ? 't' : 'z', f = findRow_(id);
       if (!f || String(f.row[C.key]) !== String(b.key)) return json_({ ok: false, error: 'אין הרשאה' });
       const g = appGate_(f, String(b.dev || ''), kind); if (g) return json_(g); }
     if (b.action === 'close') { closeScreen(id, b.key); return json_({ ok: true }); }
     if (b.action === 'logo') return json_(saveLogo_(id, b.key, String(b.data || '')));
     if (b.action === 'img') return json_(saveImage_(id, b.key, String(b.data || '')));
     if (b.action === 'aiTable') return json_(aiTable_(id, b.key, String(b.data || '')));
-    if (/^n(put|del|set)$/.test(String(b.action))) return json_(neshPost_(id, b.key, b));   // אפליקציית לוח הנשמה
+    if (/^n(put|del|set)$/.test(String(b.action))) return json_(neshPost_(id, b.key, b));
+    if (b.action === 'tset') return json_(schedSave_(id, b.sched));   // אפליקציית תזמון המסכים   // אפליקציית לוח הנשמה
     saveSettings(id, b.key, b.s || {});
     return json_({ ok: true });
   } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
@@ -992,6 +1127,7 @@ function settingsLines_(s, scr) {
   if (s.mazalTitle) L.push('! כותרת ברכה: ' + s.mazalTitle);
   (s.mazal || []).filter(z => onScr_(z, scr)).forEach(z => { if (z.text && DATE_RE.test(z.from)) L.push('! מזל טוב ' + z.from + ' ' + (DATE_RE.test(z.to) ? z.to : z.from) + (z.title ? ' [' + z.title + ']' : '') + ': ' + z.text); });
   { const h = cleanHal_(s.hal); if (h.on && onScr_(h, scr)) L.push('! פס הלכות: ' + ({ slow: 'איטי', normal: 'רגיל', fast: 'מהיר' })[h.speed]); }
+  if (scr === 1 && s.yahr !== false) L.push('! פס יארצייט: כן');   // שמות שהיארצייט שלהם היום (מלוח הנשמה) – רק במסך הרגיל
   if (s.screenOff) L.push('מסך כבוי');
   if (s.nightOff && /^\d{1,2}:\d{2}$/.test(s.nightFrom) && /^\d{1,2}:\d{2}$/.test(s.nightTo)) L.push('מסך כבוי ' + s.nightFrom + '-' + s.nightTo);
   (s.offDates || []).forEach(o => {   // כיבוי בתאריך עברי מסוים, למשל: מסך כבוי יב חשון 16:00-21:00
@@ -1323,7 +1459,7 @@ function saveSettings(id, key, s) {
     closeAt: (parseJson_(f.row[C.settings]) || {}).closeAt || '',
     logoId: (parseJson_(f.row[C.settings]) || {}).logoId || '', logoUrl: (parseJson_(f.row[C.settings]) || {}).logoUrl || '',
     header: ['none', 'name', 'logo', 'both'].includes(s.header) ? s.header : 'none', gdate: s.gdate === 'short' ? 'short' : 'long',
-    netzChai: !!s.netzChai, netzSrc: ['elev', 'tab'].includes(s.netzSrc) ? s.netzSrc : 'sea', netzTab: cleanNetzTab_(s.netzTab), screenOff: !!s.screenOff, nightOff: !!s.nightOff,
+    yahr: s.yahr !== false, netzChai: !!s.netzChai, netzSrc: ['elev', 'tab'].includes(s.netzSrc) ? s.netzSrc : 'sea', netzTab: cleanNetzTab_(s.netzTab), screenOff: !!s.screenOff, nightOff: !!s.nightOff,
     nightFrom: /^\d{1,2}:\d{2}$/.test(s.nightFrom) ? s.nightFrom : '', nightTo: /^\d{1,2}:\d{2}$/.test(s.nightTo) ? s.nightTo : '',
     offDates: (s.offDates || []).slice(0, 30).filter(o => +o.d >= 1 && +o.d <= 30 && HEB_MONTHS.includes(o.m))
       .map(o => ({ d: +o.d, m: o.m, from: TIME_RE.test(o.from) ? o.from : '', to: TIME_RE.test(o.to) ? o.to : '' })),
@@ -1688,10 +1824,15 @@ function neshDisplay_(id, p, cache) {
   const send = t => ContentService.createTextOutput(t).setMimeType(ContentService.MimeType.JSON);
   const f = findRow_(id);
   if (!f) return send(JSON.stringify({ ok: false, err: 'ERR:NOT_FOUND' }));
-  if (!(parseInt(f.row[C.nesh], 10) > 0) || !neshFileId_(f.row)) return send(JSON.stringify({ ok: false, err: 'ERR:NESH_OFF' }));
   const dev = String(p.dev || '').replace(/[^a-z0-9]/gi, '').slice(0, 32);
-  const err = checkDevice_(id, dev, String(p.code || '').replace(/\D/g, '').slice(0, 6), cache, 'n');
-  if (err) return send(JSON.stringify({ ok: false, err }));
+  if (p.visit === '1') {   // מסך רגיל / תמונה שעובר ללוח נשמה, או פס היארצייט במסך הרגיל – מספיק שהמסך מאושר בבית הכנסת
+    if (!neshFileId_(f.row)) return send(JSON.stringify({ ok: false, err: 'ERR:NESH_OFF' }));
+    if (!devVisit_(id, dev, cache)) return send(JSON.stringify({ ok: false, err: 'ERR:DEVICE:----' }));
+  } else {
+    if (!(parseInt(f.row[C.nesh], 10) > 0) || !neshFileId_(f.row)) return send(JSON.stringify({ ok: false, err: 'ERR:NESH_OFF' }));
+    const err = checkDevice_(id, dev, String(p.code || '').replace(/\D/g, '').slice(0, 6), cache, 'n');
+    if (err) return send(JSON.stringify({ ok: false, err }));
+  }
   const hit = cache.get('nesh_' + id);
   if (hit !== null) return send(hit);
   const ss = SpreadsheetApp.openById(neshFileId_(f.row));
@@ -1703,7 +1844,13 @@ function neshDisplay_(id, p, cache) {
 function neshAuth_(id, key) {
   const f = id ? findRow_(id) : null;
   if (!f || !key || String(f.row[C.key]) !== String(key)) throw new Error('הקישור אינו תקין. יש לפנות למנהל המערכת.');
-  if (!neshFileId_(f.row)) throw new Error('לוח הנשמה עוד לא הופעל לבית הכנסת הזה. יש לפנות למנהל המערכת.');
+  if (!neshFileId_(f.row)) {   // עוד אין קובץ (בית כנסת שלא שילם על מסך לוח נשמה) – מוצאים קובץ קיים או יוצרים חדש
+    const r = neshFind_(neshIndex_(), id, String(f.row[C.name] || id));
+    if (r.many) throw new Error('יש יותר מקובץ לוח נשמה אחד לבית הכנסת. יש לפנות למנהל המערכת.');
+    const url = r.url || neshCreate_(String(f.row[C.name] || id), String(f.row[C.email] || '').trim(), id, rowFolder_(f.sh, f.r, f.row).folder);
+    f.sh.getRange(f.r, C.neshFile + 1).setValue(url);
+    f.row[C.neshFile] = url;
+  }
   return f;
 }
 // האפליקציה: טעינה
@@ -1712,7 +1859,7 @@ function neshLoad_(id, key, dev) {
     const f = neshAuth_(id, key);
     { const g = appGate_(f, dev, 'n'); if (g) return g; }
     const ss = SpreadsheetApp.openById(neshFileId_(f.row));
-    return { ok: true, name: String(f.row[C.name] || ''), place: neshPlace_(f.row), set: neshSettings_(ss), list: neshRows_(ss),
+    return { ok: true, name: String(f.row[C.name] || ''), place: neshPlace_(f.row), set: neshSettings_(ss), list: neshRows_(ss), paid: paidN_(f.row), max: paidN_(f.row) ? 0 : NESH_FREE,
       file: ss.getUrl(), screens: parseInt(f.row[C.nesh], 10) || 0, display: DISPLAY_URL + 'neshama/?shul=' + id };
   } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
 }
@@ -1738,6 +1885,7 @@ function neshPost_(id, key, b) {
         sh.deleteRow(at + 2);
       } else {
         if (!neshClean_(it.n)) throw new Error('חסר שם');
+        if (at < 0 && !paidN_(f.row) && last - 1 >= NESH_FREE) throw new Error('בלי מסך לוח נשמה בתשלום אפשר עד ' + NESH_FREE + ' שמות. אפשר למחוק שם ולהוסיף אחר.');
         const rid = at >= 0 ? String(it.id) : Utilities.getUuid().replace(/-/g, '').slice(0, 10);
         const vals = NESH_KEYS.map(k => k === 'id' ? rid : neshClean_(it[k], k === 'note' ? 120 : 80));
         const r = at >= 0 ? at + 2 : last + 1;

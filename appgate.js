@@ -3,6 +3,7 @@
 // AppGate.dev() – מזהה המכשיר (נשמר בטלפון). AppGate.show(res, {api, shul, key, kind:'z'|'n', done}) – מציג את המסך; done() כשהמכשיר מאושר.
 (function(){
   const LS = 'app_dev';
+  const ROOT = new URL('.', (document.currentScript && document.currentScript.src) || location.href).href;   // שורש האתר (איפה שהקובץ הזה)
   function dev(){
     let d = ''; try { d = localStorage.getItem(LS) || ''; } catch(e){}
     if (!/^[a-z0-9]{12,40}$/.test(d)) {
@@ -94,8 +95,23 @@
     }, 60000);
   }
   function finish(){ clearInterval(poll); const g = document.getElementById('appGate'); if (g) g.remove(); if (O && O.done) O.done(); }
+  // מעבר בין האפליקציות: לוח זמנים / לוח נשמה / תזמון מסכים (אותו בית כנסת ואותו מפתח)
+  const APPS = [['z', 'לוח זמנים', 'settings.html'], ['n', 'לוח נשמה', 'neshama/settings.html'], ['t', 'תזמון מסכים', 'schedule/']];
+  function nav(el, cur, shul, key){
+    if(!el || !shul || !key) return;
+    if(!document.getElementById('appNavCss')){ const st = document.createElement('style'); st.id = 'appNavCss';
+      st.textContent = `.appnav{position:relative;flex:none}.appnav>button{background:none;border:1px solid rgba(226,184,87,.45);color:#e2b857;border-radius:10px;padding:6px 10px;font:600 14px Heebo,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.appnav .dd{position:absolute;left:0;top:calc(100% + 6px);background:#16213a;border:1px solid #2b3a5c;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);padding:6px;display:none;min-width:170px;z-index:50}
+.appnav.on .dd{display:block}.appnav .dd a{display:block;padding:10px 12px;border-radius:8px;color:#e8e3d3;text-decoration:none;font:500 16px Heebo,Arial,sans-serif}.appnav .dd a:hover{background:rgba(226,184,87,.15)}.appnav .dd a.cur{color:#e2b857;font-weight:700}`;
+      document.head.appendChild(st); }
+    const q = '?shul=' + encodeURIComponent(shul) + '&key=' + encodeURIComponent(key);
+    el.className = 'appnav';
+    el.innerHTML = '<button type="button">אפליקציות ▾</button><div class="dd">' + APPS.map(([k, n, u]) => `<a href="${ROOT + u + q}"${k === cur ? ' class="cur"' : ''}>${k === cur ? '✓ ' : ''}${n}</a>`).join('') + '</div>';
+    el.querySelector('button').onclick = e => { e.stopPropagation(); el.classList.toggle('on'); };
+    document.addEventListener('click', () => el.classList.remove('on'));
+  }
   window.AppGate = {
-    dev,
+    dev, nav,
     show(res, opt){ O = opt; draw(res || {gate:'reg'}); },
     is: res => !!(res && res.ok === false && res.gate)
   };

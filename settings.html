@@ -173,6 +173,7 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
 <header class="bar">
   <img class="logo" src="icon-192.png" alt="">
   <div class="tt"><h1 id="title">לוח זמנים</h1><div class="sub">הגדרות המסך</div></div>
+  <span id="appNav"></span>
   <span class="chip-status" id="status">טוען…</span>
 </header>
 
@@ -251,6 +252,10 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
       <p class="hint" style="margin-bottom:10px">מסמנים מה להציג, ובוחרים "לימוד יומי" באחת המשבצות למעלה.</p>
       <div class="seg" id="learn"></div>
       <div id="learnScrBox" hidden style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+    <div class="card">
+      <h2>לוח נשמה</h2>
+      <div class="row"><div class="lbl"><b>פס יארצייט במסך הרגיל</b><small>שמות מלוח הנשמה שהיארצייט שלהם היום, מעל שורת הזמנים. לא רץ בזמן תפילה</small></div><label class="sw"><input type="checkbox" id="yahr"><span></span></label></div>
     </div>
     <div class="card">
       <h2>היום בתפילה</h2>
@@ -1048,6 +1053,8 @@ function bind(){
     hallChips(); HALL_DRAW.forEach(f => f()); changed(); });
   $('tachanun').checked = S.tachanun !== false;
   $('tachanun').addEventListener('change', e => { S.tachanun = e.target.checked; changed(); });
+  $('yahr').checked = S.yahr !== false;
+  $('yahr').addEventListener('change', e => { S.yahr = e.target.checked; changed(); });
   segment($('remind'), String(S.remind ?? 30), v => { S.remind = +v; changed(); });
   segment($('omerB'), S.omerB ? '1' : '0', v => { S.omerB = v === '1'; changed(); });
   $('haftara').checked = !!S.haftara; $('haftBox').hidden = !S.haftara;
@@ -1307,7 +1314,7 @@ async function load(){
     const j = await r.json();
     if (AppGate.is(j)) return AppGate.show(j, {api: API, shul: SHUL, key: KEY, kind: 'z', done: load});   // מכשיר שעוד לא אושר – רישום / קוד
     if (!j.ok) return fail(j.error || 'הקישור אינו תקין.');
-    S = j.s; DOC = j.doc; SCREENS = +j.screens || 1; AI = !!j.ai; bind(); BOUND = true; nowCard(); status('מעודכן', 'saved');
+    S = j.s; DOC = j.doc; SCREENS = +j.screens || 1; AI = !!j.ai; bind(); BOUND = true; AppGate.nav($('appNav'), 'z', SHUL, KEY); nowCard(); status('מעודכן', 'saved');
   } catch(e){ fail('אין חיבור לאינטרנט. נסו שוב בעוד רגע.'); }
 }
 load();

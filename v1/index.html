@@ -60,6 +60,14 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 .mev.rc{font-size:calc(var(--u)*2.3);font-family:'Frank Ruhl Libre',serif;background:linear-gradient(180deg,rgba(226,184,87,.3),rgba(226,184,87,.1))}
 .mev.rc b{color:var(--gold2)}
 .mev:empty{display:none}
+/* פס יארצייט (מלוח הנשמה) – מעל שורת הזמנים, רק במסך הרגיל */
+.ytick{display:flex;align-items:stretch;height:calc(var(--u)*3.4);flex:none;margin-bottom:calc(var(--u)*1.1);border:1px solid var(--gold);border-radius:calc(var(--u)*.9);background:rgba(226,184,87,.1);overflow:hidden}
+.ytick[hidden]{display:none}
+.ytick .tt{flex:none;display:flex;align-items:center;padding:0 calc(var(--u)*1.4);font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:calc(var(--u)*1.9);color:var(--bg1);background:var(--gold);white-space:nowrap}
+.ytick .tv{flex:1;overflow:hidden;position:relative}
+.ytick .tk{position:absolute;top:0;bottom:0;right:0;display:flex;align-items:center;gap:calc(var(--u)*2.4);padding:0 calc(var(--u)*1.6);white-space:nowrap;font-family:'Frank Ruhl Libre',serif;font-weight:700;font-size:calc(var(--u)*2.2);color:var(--gold2)}
+.ytick .tk.fit{left:0;justify-content:center}
+.ytick .tk small{font-family:'Heebo',sans-serif;font-weight:500;font-size:.72em;color:var(--muted)}
 .slot.side{position:absolute;top:calc(var(--u)*1.6);bottom:calc(var(--u)*1.6);width:calc(var(--u)*20.5);display:flex;flex-direction:column;justify-content:center}
 .slot.L{left:0}.slot.R{right:0}
 .pnl{border:1px solid var(--line);border-radius:calc(var(--u)*1.2);background:var(--card);padding:calc(var(--u)*1) calc(var(--u)*1.4) calc(var(--u)*1.2);text-align:center;animation:fadein .6s}
@@ -337,6 +345,7 @@ body.th-pic.fr-v{background:#2a1d0e}
     </div>
     <div class="sub" id="sub"></div>
   </div>
+  <div class="ytick" id="yTick" hidden><div class="tt">יום הזיכרון היום</div><div class="tv"><div class="tk" id="yTickK"></div></div></div>
   <div class="grid" id="grid"></div>
   <div class="days" id="days"></div>
   <div class="mev" id="mev"></div>
@@ -368,12 +377,15 @@ body.th-pic.fr-v{background:#2a1d0e}
 <div class="black" id="black"><span id="blackNote"></span></div>
 <div class="menu" id="menu"><div class="box">
   <h2>תפריט מסך</h2>
+  <div id="swB" style="display:flex;flex-direction:column;gap:calc(var(--u)*1.4)"></div>
   <button id="bBlack">מסך שחור</button>
   <button id="bExit">יציאה מהמסך (סגירה)</button>
   <button id="bCancel">ביטול</button>
   <div class="note" id="menuNote"></div>
 </div></div>
 
+<script src="../neshama/heb.js"></script>
+<script src="../switcher.js"></script>
 <script>
 // ===================== הגדרות מערכת =====================
 // כתובת הסקריפט המרכזי (Google Apps Script) – אותה כתובת לכל בתי הכנסת
@@ -412,6 +424,7 @@ const NOW = () => new Date(Date.now() + demoShift());
 const SHUL = SHUL_RAW || 'demo';
 // מסך שני של אותו היכל (למשל מסך תמונה במסדרון): ...&screen=2
 const SCREEN = (new URLSearchParams(location.search).get('screen') || '') === '2' ? 2 : 1;
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';   // מוצג בתוך מסך אחר (החלפת מסך) – בלי רישום מכשיר
 const SK = SHUL + (SCREEN === 2 ? '_2' : '');
 const MSG_URL = API;
 // טלפון ליצירת קשר שמופיע על מסך שלא אושר
@@ -438,7 +451,12 @@ function parseSettings(text){
   for(const line of (text||'').split(/\r?\n/)){
     const m = line.match(/^\s*!\s*([^:=]+?)\s*[:=]\s*(.*?)\s*$/); if(!m) continue;
     const k = m[1].replace(/\s+/g,' '), v = m[2];
-    if(/^עיצוב/.test(k)) c.theme = /בהיר/.test(v) ? 'light' : /תמונה/.test(v) ? 'picture' : 'dark';
+    if(/^מסך תמונה בתשלום/.test(k)) c.paidS2 = /כן/.test(v);   // מסך תמונה / לוח נשמה ששולמו (אחרת – מכסת שעות בחודש)
+    else if(/^לוח נשמה בתשלום/.test(k)) c.paidN = /כן/.test(v);
+    else if(/^יש לוח נשמה/.test(k)) c.hasNesh = /כן/.test(v);
+    else if(/^פס יארצייט/.test(k)) c.yahr = /כן/.test(v);   // שמות שהיארצייט שלהם היום, מעל שורת הזמנים
+    else if(/^תזמון מסכים/.test(k)){ try{ c.sched = JSON.parse(v); }catch(e){} }   // {guard, rules:[{v:'pic'|'n', days, from, to, d1, d2, on}]}
+    else if(/^עיצוב/.test(k)) c.theme = /בהיר/.test(v) ? 'light' : /תמונה/.test(v) ? 'picture' : 'dark';
     else if(/^תמונה$/.test(k)){ try{ c.pic = JSON.parse(v); }catch(e){} }
     else if(/^טבלת פרשות/.test(k)){ try{ c.ptable = JSON.parse(v); }catch(e){} }   // זמני שבת לפי פרשה: {cols:[{label,day}], rows:[{k,v:[]}]}
     else if(/^פס הלכות/.test(k)) c.hal = {speed: /איטי/.test(v) ? 'slow' : /מהיר/.test(v) ? 'fast' : 'normal'};   // פס הלכות נע (מסך תמונה)   // מסך תמונה: מסגרת, קוביות ותוכן המרכז
@@ -1554,12 +1572,12 @@ function runScroll(el, keep){
 }
 function notice(txt){ $('blackNote').textContent = ''; $('notice').textContent = txt; $('notice').classList.toggle('on', !!txt); }
 let booted = false, lastCfg = '', lastLearn = '';
-if(DEMO) $('demoNote').hidden = false;
+if(DEMO && !EMBED) $('demoNote').hidden = false;
 async function loadMsgs(){
   if(!SHUL){ notice('לא הוגדר בית כנסת. יש להוסיף לכתובת: ?shul=מזהה'); return; }
   let text = null;
   try{
-    const r = await fetch(`${API}?shul=${encodeURIComponent(SHUL)}${SCREEN === 2 ? '&screen=2' : ''}&dev=${DEVICE.id}&code=${DEVICE.code}&t=${Date.now()}`, {cache:'no-store'});
+    const r = await fetch(`${API}?shul=${encodeURIComponent(SHUL)}${SCREEN === 2 ? '&screen=2' : ''}${EMBED ? '&visit=1' : ''}&dev=${DEVICE.id}&code=${DEVICE.code}&t=${Date.now()}`, {cache:'no-store'});
     if(!r.ok) throw new Error(r.status);
     text = await r.text();
     if(!/^ERR:/.test(text)){ try{ localStorage.setItem('msgs_' + SK, text); }catch(e){} }
@@ -1587,6 +1605,79 @@ async function loadMsgs(){
   const ck = document.querySelector('.clock'); if(ck) ck.style.fontSize = `calc(var(--u)*${(17*CFG.clock/100).toFixed(2)})`;
   $('grid').style.zoom = CFG.bottom / 100;
   renderSlots(); applyBlack();
+  if(!EMBED && !swInit){ swInit = true; Switcher.init({shul: SHUL, own: SCREEN === 2 ? 'pic' : 'main', api: API, dev: DEVICE.id, demo: new URLSearchParams(location.search).get('demo') || '',
+    zmPath: location.origin + location.pathname.replace(/[^/]*$/, ''), want: schedWant, openMenu,
+    paid: () => ({s2: CFG.paidS2 !== false, n: CFG.paidN !== false, hasNesh: !!CFG.hasNesh})}); }
+  loadYahr();
+}
+let swInit = false;
+// ---------- פס יארצייט: מי שהיארצייט שלו היום (מלוח הנשמה של בית הכנסת). לא בזמן תפילה ----------
+let YAHR = null;
+async function loadYahr(){
+  if(!CFG.yahr || !CFG.hasNesh || SCREEN !== 1 || EMBED || typeof HEB === 'undefined'){ YAHR = null; renderYahr(); return; }
+  if(YAHR && Date.now() - YAHR.at < 30 * 60000) return;
+  try{
+    const r = await fetch(`${API}?shul=${encodeURIComponent(SHUL)}&what=neshama&visit=1&dev=${DEVICE.id}&t=${Date.now()}`, {cache: 'no-store'});
+    const j = await r.json(); if(j && j.ok) YAHR = {at: Date.now(), d: j}; else if(!YAHR) YAHR = {at: Date.now() - 20 * 60000, d: null};
+  }catch(e){}
+  renderYahr();
+}
+function yahrPerson(o){   // כמו במסך לוח הנשמה
+  let d = HEB.ungem(o.d), m = HEB.monthOf(o.m), y = HEB.yearOf(o.y);
+  const g = String(o.g || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if(!(d >= 1 && d <= 30 && m && y > 3000) && g){ const h = HEB.fromGreg(+g[1], +g[2], +g[3], o.as === 'כן'); d = h.d; m = h.m; y = h.y; }
+  const ok = d >= 1 && d <= 30 && m >= 1 && m <= 13 && y > 3000;
+  if(ok && m === 13 && !HEB.leap(y)) m = 12;
+  const t = String(o.fix || '').trim().split(/\s+/), fd = HEB.ungem(t[0]), fm = HEB.monthOf(t.slice(1).join(' '));
+  return {name: String(o.n || '').trim(), title: String(o.t || '').trim(), ok, d, m, y, fix: t.length > 1 && fd >= 1 && fd <= 30 && fm ? {d: fd, m: fm} : null};
+}
+function yahrToday(){
+  if(!YAHR || !YAHR.d || !data || typeof HEB === 'undefined') return [];
+  const D = YAHR.d, S = D.set || {}, P = D.place || {}, n = nowParts(), [gy, gm, gd] = n.date.split('-').map(Number);
+  const after = BASE && BASE.sunset && `${n.h}:${n.m}` >= t(BASE.sunset);   // אחרי השקיעה – כבר היום העברי הבא
+  const today = HEB.gAbs(gy, gm, gd) + (after ? 1 : 0);
+  const adar = S.adar === '1' || S.adar === '2' ? S.adar : (/מזרח/.test(P.nusach || '') ? '2' : '1');
+  return (D.list || []).map(yahrPerson).filter(p => p.name && p.ok && HEB.yahrzeitIn(p, today, today, adar) === today);
+}
+function prayerNow(n){   // "בזמן תפילה": מרבע שעה לפני תפילה עד 45 דקות אחריה
+  const cur = (+n.h) * 60 + (+n.m);
+  try{ return prayersToday().some(p => p.times.some(x => { const d = cur - hm2min(x); return d >= -15 && d <= 45; })); }catch(e){ return false; }
+}
+function renderYahr(){
+  const box = $('yTick'), k = $('yTickK'), list = SCREEN === 1 && CFG.yahr ? yahrToday() : [];
+  const on = list.length > 0 && !prayerNow(nowParts());
+  box.hidden = !on;
+  if(!on){ if(k._anim){ k._anim.cancel(); k._anim = null; } k._h = ''; return; }
+  const html = list.map(p => `<span>${esc(p.name + (p.title ? '\u00a0' + p.title : ''))} <small>נלב״ע ${esc(HEB.fmt({d: p.d, m: p.m, y: p.y}, true))} · תנצב״ה</small></span>`).join('<span>✦</span>');
+  if(k._h === html) return;
+  k._h = html; k.innerHTML = html; k.classList.remove('fit'); if(k._anim){ k._anim.cancel(); k._anim = null; }
+  requestAnimationFrame(() => {
+    const vw = k.parentElement.clientWidth, w = k.scrollWidth;
+    if(w <= vw){ k.classList.add('fit'); return; }   // נכנס – במרכז, בלי גלילה
+    k._anim = k.animate([{transform: `translate3d(${-vw}px,0,0)`}, {transform: `translate3d(${w}px,0,0)`}], {duration: (w + vw) / (Math.min(innerWidth, innerHeight * 1.7778) / 100 * 5) * 1000, iterations: Infinity, easing: 'linear'});
+  });
+}
+// ---------- תזמון מסכים (רק במסך הרגיל): לפי שעות, ימים ותאריכים. כלל מגן: רבע שעה לפני תפילה ובזמן שיעור – רק לוח הזמנים ----------
+const hm2min = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+function guardNow(n){
+  const cur = (+n.h) * 60 + (+n.m);
+  if(liveNow(n)) return true;
+  try{ return prayersToday().some(p => p.times.some(t => { const d = hm2min(t) - cur; return d >= 0 && d <= 15; })); }catch(e){ return false; }
+}
+function schedWant(){
+  if(SCREEN !== 1 || !data) return null;
+  const sc = CFG.sched || {}, n = nowParts(), cur = (+n.h) * 60 + (+n.m), dow = DOW_EN.indexOf(n.dow);
+  if(sc.guard !== false && guardNow(n)) return {v: 'main', key: 'guard'};
+  for(let i = 0; i < (sc.rules || []).length; i++){
+    const r = sc.rules[i]; if(r.on === false || !r.from || !r.to) continue;
+    if(r.d1 && n.date < r.d1) continue; if(r.d2 && n.date > (r.d2 || r.d1)) continue;
+    const a = hm2min(r.from), b = hm2min(r.to);
+    const inT = a <= b ? cur >= a && cur < b : cur >= a || cur < b;   // חלון שעובר את חצות
+    const day = a <= b || cur >= a ? dow : (dow + 6) % 7;
+    if(r.days && r.days.length && !r.days.includes(day)) continue;
+    if(inT) return {v: r.v === 'n' ? 'n' : 'pic', key: 'r' + i + n.date};
+  }
+  return {v: 'main', key: 'none'};
 }
 // פתיחה מהירה: העיצוב (רגיל / בהיר / תמונה) מההגדרות האחרונות שנשמרו בדפדפן, עוד לפני שהשרת עונה
 try{ const c = localStorage.getItem('msgs_' + SK); if(c && !/^ERR:/.test(c)){ CFG = parseSettings(c); TZ = CFG.tz || TZ; applyTheme(); document.body.classList.remove('boot'); } }catch(e){}
@@ -1627,6 +1718,7 @@ function applyBlack(){
 function openMenu(){
   $('menuNote').textContent = '';
   $('bBlack').textContent = manualBlack ? 'החזרת המסך' : 'מסך שחור';
+  Switcher.fillMenu($('swB'), closeMenu);   // מעבר למסך תמונה / רגיל / לוח נשמה
   $('menu').classList.add('on');
   clearTimeout(menuTimer); menuTimer = setTimeout(closeMenu, 15000);
 }
@@ -1692,7 +1784,7 @@ function tick(){
   $('sec').textContent = n.s;
   if(CFG.theme === 'picture'){ $('pHm').textContent = `${n.h}:${n.m}`; $('pSec').textContent = n.s; }
   if(booted && n.date !== loadedFor) load();
-  else if(n.s === '00') render();
+  else if(n.s === '00'){ render(); renderYahr(); }
   else renderSlots();
   if(n.h==='03' && n.m==='00' && n.s==='00') { if(navigator.onLine) location.reload(); }   // רענון יומי (רק כשיש אינטרנט)
 }

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>תזמון מסכים</title>
+<meta name="theme-color" content="#0b1730">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="תזמון מסכים">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+/* אפליקציית תזמון המסכים: מתי המסך הרגיל עובר למסך התמונה, כלל מגן התפילה, והמכסה החודשית */
+:root{
+  --bg:#0b1730; --surface:#12244a; --line:rgba(226,184,87,.22);
+  --gold:#e2b857; --gold2:#f7de9a; --text:#f5f1e6; --muted:#9fb0cc; --ok:#7fd1a1; --danger:#ff8f7a; --warn:#f0c04b;
+  --display:'Frank Ruhl Libre','David',serif; --body:'Heebo','Arial',sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px}
+button,input,select{font-family:inherit;font-size:16px;color:inherit}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(var(--safe-t) + 12px) 16px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.bar .tt{flex:1;min-width:0}
+.bar h1{margin:0;font-family:var(--display);font-weight:900;font-size:21px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sub{font-size:13px;color:var(--muted)}
+.chip-status{font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--surface);color:var(--muted);white-space:nowrap}
+.chip-status.saving{color:var(--gold2)}.chip-status.saved{color:var(--ok)}.chip-status.err{color:var(--danger)}
+main{padding:16px 16px calc(40px + var(--safe-b));display:flex;flex-direction:column;gap:14px;max-width:640px;margin:0 auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h2{margin:0 0 12px;font-size:15px;font-weight:700;color:var(--gold)}
+.hint{color:var(--muted);font-size:14px;line-height:1.55;margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.row .lbl{flex:1;min-width:0}.row .lbl b{display:block;font-weight:500}.row .lbl small{color:var(--muted);font-size:13px}
+.sw{position:relative;width:52px;height:30px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:999px;background:#2b3f66;transition:background .2s}
+.sw span::after{content:'';position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw input:checked + span{background:var(--gold)}.sw input:checked + span::after{transform:translateX(-22px)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 12px;font-weight:500;cursor:pointer;min-width:40px}
+.seg button.on{background:var(--gold);color:#0b1730;border-color:var(--gold);font-weight:800}
+.field{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);outline:none}
+.field:focus{border-color:var(--gold)}
+.cap{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rule{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px;background:rgba(11,23,48,.5)}
+.rule .top{display:flex;align-items:center;gap:10px}
+.rule .top b{flex:1;font-weight:700}
+.del{background:none;border:0;color:var(--danger);font-size:14px;cursor:pointer;padding:6px}
+.add{width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1px dashed var(--gold);background:rgba(226,184,87,.08);color:var(--gold2);font-weight:700;cursor:pointer}
+.save{width:100%;padding:14px;border:0;border-radius:14px;font-weight:800;font-size:17px;background:linear-gradient(180deg,#f0cf7a,#d9a93f);color:#1a1405;cursor:pointer}
+.save:disabled{opacity:.5}
+.q{border-radius:14px;padding:12px 14px;margin-top:10px;border:1px solid var(--line)}
+.q .t{display:flex;justify-content:space-between;font-weight:700}
+.q .bar2{height:8px;border-radius:99px;background:#22355c;margin:8px 0 6px;overflow:hidden}
+.q .bar2 i{display:block;height:100%;background:var(--ok)}
+.q.warn{border-color:var(--warn);background:rgba(240,192,75,.1)}.q.warn .bar2 i{background:var(--warn)}
+.q.over{border-color:var(--danger);background:rgba(255,143,122,.1)}.q.over .bar2 i{background:var(--danger)}
+.q small{color:var(--muted);font-size:13px}
+.q .msg{margin-top:6px;font-size:14px;font-weight:700}
+.q.warn .msg{color:var(--warn)}.q.over .msg{color:var(--danger)}
+.err{color:var(--danger);text-align:center;padding:40px 20px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="tt"><h1 id="title">תזמון מסכים</h1><div class="sub">מתי המסך הרגיל עובר למסך התמונה</div></div>
+  <span id="appNav"></span>
+  <span class="chip-status" id="status">טוען…</span>
+</header>
+<main id="main" hidden>
+  <div class="card" id="useCard" hidden>
+    <h2>מכסה החודש</h2>
+    <p class="hint">מסך שלא שולם מוצג עד מספר שעות בחודש (בתזמון ובלחיצה כפולה על המסך). כשהמכסה נגמרת – המסך חוזר למסך הרגיל עד החודש הבא.</p>
+    <div id="use"></div>
+  </div>
+  <div class="card">
+    <div class="row"><div class="lbl"><b>כלל מגן תפילה</b><small>רבע שעה לפני כל תפילה ובזמן שיעור – המסך נשאר על לוח הזמנים, גם אם התזמון אומר אחרת</small></div><label class="sw"><input type="checkbox" id="guard"><span></span></label></div>
+  </div>
+  <div class="card">
+    <h2>חלונות זמן למסך התמונה</h2>
+    <p class="hint">בכל חלון שמוגדר כאן, המסך הרגיל עובר למסך התמונה. מחוץ לחלונות – לוח הזמנים. אפשר לבחור ימים בשבוע ו/או טווח תאריכים.</p>
+    <div id="rules"></div>
+    <button type="button" class="add" id="addRule">+ הוספת חלון זמן</button>
+  </div>
+  <button type="button" class="save" id="save" disabled>שמירה</button>
+  <p class="hint" style="text-align:center">המסכים מתעדכנים תוך כ-2 דקות. בכל מסך אפשר גם לעבור ידנית בלחיצה כפולה.</p>
+</main>
+<div class="err" id="err" hidden></div>
+<script src="../appgate.js"></script>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbzk_q8nwWNNXzr2UYee4WPWa0k6D-ZGegG16g5KFU46jew3l_bKigET6eW7-cLwTVklyg/exec';
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const store = { get: k => { try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }, set: (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} } };
+const SHUL = (Q.get('shul') || store.get('sched_app_shul')).trim().toLowerCase(), KEY = Q.get('key') || store.get('sched_app_key');
+if(Q.get('shul') && Q.get('key')){ store.set('sched_app_shul', SHUL); store.set('sched_app_key', KEY); }   // פתיחה מהאייקון בטלפון
+const DAYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
+const NAMES = {s2: 'מסך תמונה', n: 'לוח נשמה'};
+let D = null, SC = {guard: true, rules: []}, dirty = false;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+function status(t, c){ const s = $('status'); s.textContent = t; s.className = 'chip-status' + (c ? ' ' + c : ''); }
+function changed(){ dirty = true; $('save').disabled = false; status('לא נשמר', ''); }
+function fail(t){ $('main').hidden = true; $('err').hidden = false; $('err').textContent = t; status('שגיאה', 'err'); }
+
+function drawUse(){
+  const keys = Object.keys(D.use || {});
+  $('useCard').hidden = !keys.length;
+  $('use').innerHTML = keys.map(k => {
+    const u = D.use[k], lim = u.limit || 0, used = u.used || 0, pct = lim ? Math.min(100, used / lim * 100) : 100;
+    const cls = lim && used >= lim ? 'over' : lim && used >= lim * .8 ? 'warn' : '';
+    const h = m => (Math.round(m / 6) / 10).toString().replace(/\.0$/, '');
+    const msg = cls === 'over' ? 'המכסה של החודש נגמרה – ' + NAMES[k] + ' יחזור לפעול בתחילת החודש הבא' : cls === 'warn' ? 'שימו לב: ממש מתקרבים לסוף המכסה של החודש' : '';
+    return `<div class="q ${cls}"><div class="t"><span>${NAMES[k]}</span><span>${h(used)} מתוך ${h(lim)} שעות</span></div><div class="bar2"><i style="width:${pct}%"></i></div><small>לא כלול במנוי · נספר מתחילת החודש</small>${msg ? `<div class="msg">${msg}</div>` : ''}</div>`;
+  }).join('');
+}
+function drawRules(){
+  $('rules').innerHTML = SC.rules.length ? '' : '<p class="hint" style="margin-top:10px">עדיין אין חלונות – המסך הרגיל מציג תמיד את לוח הזמנים.</p>';
+  SC.rules.forEach((r, i) => {
+    const el = document.createElement('div'); el.className = 'rule';
+    el.innerHTML = `<div class="top"><b>חלון ${i + 1}: מסך תמונה</b><label class="sw"><input type="checkbox" class="on"${r.on !== false ? ' checked' : ''}><span></span></label><button type="button" class="del">מחיקה</button></div>
+      <div class="two"><div><label class="cap">משעה</label><input type="time" class="field from" value="${esc(r.from)}"></div><div><label class="cap">עד שעה</label><input type="time" class="field to" value="${esc(r.to)}"></div></div>
+      <label class="cap">ימים (בלי בחירה = כל יום)</label><div class="seg days">${DAYS.map((d, k) => `<button type="button" data-k="${k}" class="${(r.days || []).includes(k) ? 'on' : ''}">${d}</button>`).join('')}</div>
+      <div class="two"><div><label class="cap">מתאריך (לא חובה)</label><input type="date" class="field d1" value="${esc(r.d1)}"></div><div><label class="cap">עד תאריך (לא חובה)</label><input type="date" class="field d2" value="${esc(r.d2)}"></div></div>`;
+    el.querySelector('.on').onchange = e => { r.on = e.target.checked; changed(); };
+    el.querySelector('.del').onclick = () => { SC.rules.splice(i, 1); drawRules(); changed(); };
+    ['from', 'to', 'd1', 'd2'].forEach(k => el.querySelector('.' + k).addEventListener('change', e => { r[k] = e.target.value; changed(); }));
+    el.querySelectorAll('.days button').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k; r.days = r.days || [];
+      r.days = r.days.includes(k) ? r.days.filter(x => x !== k) : r.days.concat(k).sort();
+      b.classList.toggle('on'); changed();
+    });
+    $('rules').appendChild(el);
+  });
+}
+$('addRule').onclick = () => { SC.rules.push({v: 'pic', from: '09:00', to: '12:00', days: [], d1: '', d2: '', on: true}); drawRules(); changed(); };
+$('guard').onchange = e => { SC.guard = e.target.checked; changed(); };
+$('save').onclick = async () => {
+  const bad = SC.rules.findIndex(r => !r.from || !r.to);
+  if(bad >= 0){ status('חסרה שעה בחלון ' + (bad + 1), 'err'); return; }
+  $('save').disabled = true; status('שומר…', 'saving');
+  try{
+    const r = await fetch(API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({action: 'tset', shul: SHUL, key: KEY, dev: AppGate.dev(), sched: SC})});
+    const j = await r.json();
+    if(AppGate.is(j)){ AppGate.show(j, {api: API, shul: SHUL, key: KEY, kind: 't', done: () => location.reload()}); return; }
+    if(!j.ok) throw new Error(j.error || 'שגיאה');
+    dirty = false; status('נשמר ✓', 'saved');
+  }catch(e){ $('save').disabled = false; status(e.message === 'Failed to fetch' ? 'אין חיבור' : e.message, 'err'); }
+};
+addEventListener('beforeunload', e => { if(dirty){ e.preventDefault(); e.returnValue = ''; } });
+
+async function load(){
+  if(!SHUL || !KEY){ fail('חסר קישור. יש לפתוח את האפליקציה מהקישור שקיבלתם.'); return; }
+  try{
+    const r = await fetch(`${API}?page=tapi&shul=${encodeURIComponent(SHUL)}&key=${encodeURIComponent(KEY)}&dev=${AppGate.dev()}&t=${Date.now()}`, {cache: 'no-store'});
+    D = await r.json();
+  }catch(e){ fail('אין חיבור לאינטרנט. נסו שוב בעוד רגע.'); return; }
+  if(AppGate.is(D)){ status('', ''); AppGate.show(D, {api: API, shul: SHUL, key: KEY, kind: 't', done: load}); return; }   // מכשיר שעוד לא אושר
+  if(!D.ok){ fail(D.error || 'הקישור אינו תקין.'); return; }
+  SC = D.sched || {guard: true, rules: []}; SC.rules = (SC.rules || []).filter(r => r.v !== 'n');
+  AppGate.nav($('appNav'), 't', SHUL, KEY);
+  $('title').textContent = 'תזמון מסכים – ' + (D.name || ''); document.title = 'תזמון מסכים – ' + (D.name || '');
+  $('guard').checked = SC.guard !== false;
+  drawUse(); drawRules();
+  $('main').hidden = false; status('מעודכן', 'saved');
+}
+load();
+</script>
+</body>
+</html>

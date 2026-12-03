@@ -257,6 +257,7 @@ body.dark .notice{background:#0b1730;color:#f3ead6}
   <div class="notice" id="notice"></div>
 </div>
 <script src="heb.js"></script>
+<script src="../switcher.js"></script>
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbzk_q8nwWNNXzr2UYee4WPWa0k6D-ZGegG16g5KFU46jew3l_bKigET6eW7-cLwTVklyg/exec';
 const Q = new URLSearchParams(location.search);
@@ -436,7 +437,7 @@ async function load(){
   if(SHUL === 'demo'){ DEMO.list = demoList(); DATA = DEMO; if(Q.get('per')) DEMO.set.perPage = Q.get('per'); if(Q.get('week') === '0') DEMO.set.week = 'לא'; notice(''); render(true); return; }
   let j = null;
   try{
-    const r = await fetch(`${API}?shul=${encodeURIComponent(SHUL)}&what=neshama&dev=${DEVICE.id}&code=${DEVICE.code}&t=${Date.now()}`, {cache:'no-store'});
+    const r = await fetch(`${API}?shul=${encodeURIComponent(SHUL)}&what=neshama${Q.get('embed') === '1' ? '&visit=1' : ''}&dev=${DEVICE.id}&code=${DEVICE.code}&t=${Date.now()}`, {cache:'no-store'});
     j = await r.json();
   }catch(e){}
   if(j && j.ok){ DATA = j; try{ localStorage.setItem('nesh_' + SHUL, JSON.stringify(j)); }catch(e){} notice(''); render(); return; }
@@ -451,6 +452,9 @@ async function load(){
 try{ const c = JSON.parse(localStorage.getItem('nesh_' + SHUL)); if(c && c.ok && SHUL !== 'demo'){ DATA = c; render(true); } }catch(e){}
 load();
 setInterval(load, (SHUL === 'demo' ? 60 : 5 * 60) * 1000);   // רענון הנתונים
+// לחיצה כפולה: מעבר למסך הרגיל / מסך התמונה (מעל הדף). בתוך מסך אחר (embed) – התפריט של המסך העליון
+if(SHUL && !Switcher.embed) Switcher.init({shul: SHUL, own: 'n', api: API, dev: DEVICE.id, ownMenu: true,
+  paid: () => ({s2: false, n: true, hasNesh: true})});   // מסך תמונה: השרת עונה אם שולם (ואז לא נמדד)
 setInterval(() => render(), 30 * 1000);
 addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => render(true), 300); });                     // החלפת היום בשקיעה
 // מסך מלא בלחיצה (במחשב בלי קיוסק)
