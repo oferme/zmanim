@@ -1360,10 +1360,15 @@ function shabbatCenter(c){
   const hav = items.find(i => i.category === 'havdalah' && i.date.slice(0,10) === sat);
   if(n.dow === 'Sat' && hav && `${n.h}:${n.m}` >= tm(hav.date)) return null;   // השבת יצאה
   const fs = data.zfri && data.zfri.times && data.zfri.times.sunset;
-  const candles = (n.dow === 'Fri' && BASE.candles) ? BASE.candles : (cnd && fs && CFG.candleMin) ? fromMin(toMin(fs) - CFG.candleMin) : tm(cnd && cnd.date);
+  const candles = (n.dow === 'Fri' && BASE.candles) ? BASE.candles : (fs && CFG.candleMin) ? fromMin(toMin(fs) - CFG.candleMin) : tm(cnd && cnd.date);   // גם בשבת עצמה (אז ההדלקה כבר לא ברשימת Hebcal)
   const zs = (data.zsat && data.zsat.times) || {};
   const B = {candles, sunset: candles ? fromMin(toMin(candles) + (+CFG.candleMin || 40)) : null, havdalah: tm(hav && hav.date), netz: zs.sunrise, chatzot: zs.chatzot, rt: zs.tzeit72min};
-  const rowsFor = q => (CFG.prayers || []).filter(p => p.q === q).flatMap(p => prayerTimes(p.value, B).map(x => [x.t, `<div class="prow"><span>${esc(p.label)}${hallTag(x.hall)}</span><b>${show(x.t)}</b></div>`]));
+  // תפילות השבת – לפי השקיעה של שבת (למשל מנחה "שקיעה-40"). בשבת עצמה – השקיעה של היום; לפני כן – שקיעת שבת + אותו תיקון גובה כמו היום
+  let satSun = null;
+  if(n.dow === 'Sat' && BASE.sunset) satSun = t(BASE.sunset);
+  else if(zs.sunset){ const sea = data.zs && data.zs.times && data.zs.times.sunset, d = (BASE.sunset && sea) ? toMin(BASE.sunset) - toMin(sea) : 0; satSun = fromMin(toMin(zs.sunset) + d); }
+  const BS = Object.assign({}, B, satSun ? {sunset: satSun} : {});
+  const rowsFor = q => (CFG.prayers || []).filter(p => p.q === q).flatMap(p => prayerTimes(p.value, q === 'שבת' ? BS : B).map(x => [x.t, `<div class="prow"><span>${esc(p.label)}${hallTag(x.hall)}</span><b>${show(x.t)}</b></div>`]));
   const fr = rowsFor('שישי'), sh = rowsFor('שבת');
   if(candles) fr.push([candles.padStart(5,'0'), `<div class="prow hl"><span>הדלקת נרות</span><b>${show(candles)}</b></div>`]);
   if(zs.sofZmanShma) sh.push([tm(zs.sofZmanShma).padStart(5,'0'), `<div class="prow"><span>סוף זמן ק״ש</span><b>${show(zs.sofZmanShma)}</b></div>`]);
