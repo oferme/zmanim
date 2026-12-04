@@ -835,10 +835,14 @@ function render(){
   $('sub').textContent = parsha ? strip(parsha.hebrew || parsha.title) : (shabHol ? 'שבת ' + strip(shabHol.hebrew || shabHol.title) : '');
   PARASHA = $('sub').textContent; PARASHA_HE = parsha ? strip(parsha.hebrew || '') : '';
   // שורת חנוכה מתחת לפרשה
+  // אחרי השקיעה: הנר של אותו לילה. ביום: עד חצות היום – הנר של היום; מחצות עד השקיעה – "הערב נר …". ערב חנוכה – "הערב נר ראשון" כל היום
   let ch = '';
-  if(afterSunset && chanT) ch = 'חנוכה · נר ' + ORD_HE[chanT] + ' הערב';
-  else if(chanT) ch = (chanD ? 'חנוכה · ' : 'ערב חנוכה · ') + 'הערב נר ' + ORD_HE[chanT] + (n.dow === 'Fri' ? ' – להדליק לפני נרות שבת' : n.dow === 'Sat' ? ' (אחרי צאת השבת)' : '');
-  else if(chanD) ch = chanD === 8 ? 'זאת חנוכה' : 'חנוכה';
+  const pastNoon = Z.chatzot && `${n.h}:${n.m}` >= t(Z.chatzot);
+  const tonight = () => 'הערב נר ' + ORD_HE[chanT] + (n.dow === 'Fri' ? ' – להדליק לפני נרות שבת' : n.dow === 'Sat' ? ' (אחרי צאת השבת)' : '');
+  if(afterSunset){ if(chanT) ch = chanT === 8 ? 'חנוכה · נר שמיני · זאת חנוכה' : 'חנוכה · נר ' + ORD_HE[chanT]; }
+  else if(chanD === 8) ch = 'זאת חנוכה';
+  else if(chanD) ch = 'חנוכה · ' + (pastNoon && chanT ? tonight() : 'נר ' + ORD_HE[chanD]);
+  else if(chanT) ch = 'ערב חנוכה · ' + tonight();
   $('chan').textContent = ch; $('chan').hidden = !ch;
   picHeader();
 }
