@@ -258,6 +258,12 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
       <div class="row"><div class="lbl"><b>פס יארצייט במסך הרגיל</b><small>שמות מלוח הנשמה שהיארצייט שלהם היום, מעל שורת הזמנים. לא רץ בזמן תפילה</small></div><label class="sw"><input type="checkbox" id="yahr"><span></span></label></div>
     </div>
     <div class="card">
+      <h2>חנוכה</h2>
+      <label class="cap">זמן הדלקת נרות חנוכה (בימי חול)</label>
+      <div class="seg" id="chanTime" data-vals="tzeit,sunset" data-labels="צאת הכוכבים,שקיעה"></div>
+      <p class="hint" style="margin-top:8px">בימי חנוכה מופיע במסך "חנוכה · נר …". בערב שבת – תזכורת להדליק לפני נרות שבת.</p>
+    </div>
+    <div class="card">
       <h2>היום בתפילה</h2>
       <p class="hint" style="margin-bottom:10px">משיב הרוח / מוריד הטל, ותן טל ומטר / ותן ברכה, יעלה ויבוא, על הניסים, עננו, הלל, וספירת העומר – מתעדכן לבד לפי התאריך. כדי שיופיע בוחרים "היום בתפילה" באחת המשבצות.</p>
       <div class="row"><div class="lbl"><b>להציג "אין אומרים תחנון"</b><small>לפי המנהג הרווח</small></div><label class="sw"><input type="checkbox" id="tachanun"><span></span></label></div>
@@ -975,6 +981,7 @@ function bind(){
     $('netzSum').textContent = k.length ? `בטבלה ${k.length} ימים: ${k[0].split('-').reverse().join('/')} – ${k[k.length - 1].split('-').reverse().join('/')}` : 'הטבלה ריקה'; };
   const netzBox = () => { $('netzTabBox').hidden = S.netzSrc !== 'tab'; netzSum(); };
   segment($('netzSrc'), S.netzSrc || 'sea', v => { S.netzSrc = v; netzBox(); changed(); }); netzBox();
+  segment($('chanTime'), S.chanTime || 'tzeit', v => { S.chanTime = v; changed(); });
   $('netzRead').addEventListener('click', () => {
     const out = {}; let bad = 0, y0 = new Date().getFullYear();
     $('netzTa').value.split(/\r?\n/).forEach(l => { if(!l.trim()) return;

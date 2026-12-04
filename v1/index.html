@@ -34,6 +34,8 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 .center{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1.2)}
 .clock{direction:ltr;font-weight:800;font-size:calc(var(--u)*17);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.01em;text-shadow:0 0 calc(var(--u)*3) rgba(226,184,87,.18)}
 .clock .sec{font-size:.32em;color:var(--gold);margin-left:.15em;vertical-align:.12em}
+.chan{font-family:'Frank Ruhl Libre',serif;font-weight:700;font-size:calc(var(--u)*2.3);color:var(--gold2);text-align:center;margin-top:calc(var(--u)*.4)}
+.chan[hidden]{display:none}
 .sub{font-family:'Frank Ruhl Libre',serif;font-weight:700;font-size:calc(var(--u)*3.2);color:var(--gold);min-height:1.2em;text-align:center}
 .grid{display:flex;gap:calc(var(--u)*1.3);justify-content:center}
 .card{flex:1 1 0;min-width:0;max-width:calc(var(--u)*20);background:var(--card);border:1px solid var(--line);border-radius:calc(var(--u)*1.2);padding:calc(var(--u)*1.3) calc(var(--u)*.8);text-align:center}
@@ -344,6 +346,7 @@ body.th-pic.fr-v{background:#2a1d0e}
       <div class="clock"><span id="hm">--:--</span><span class="sec" id="sec">--</span></div>
     </div>
     <div class="sub" id="sub"></div>
+    <div class="chan" id="chan" hidden></div>
   </div>
   <div class="ytick" id="yTick" hidden><div class="tt">יום הזיכרון היום</div><div class="tv"><div class="tk" id="yTickK"></div></div></div>
   <div class="grid" id="grid"></div>
@@ -454,7 +457,8 @@ function parseSettings(text){
     if(/^מסך תמונה בתשלום/.test(k)) c.paidS2 = /כן/.test(v);   // מסך תמונה / לוח נשמה ששולמו (אחרת – מכסת שעות בחודש)
     else if(/^לוח נשמה בתשלום/.test(k)) c.paidN = /כן/.test(v);
     else if(/^יש לוח נשמה/.test(k)) c.hasNesh = /כן/.test(v);
-    else if(/^פס יארצייט/.test(k)) c.yahr = /כן/.test(v);   // שמות שהיארצייט שלהם היום, מעל שורת הזמנים
+    else if(/^פס יארצייט/.test(k)) c.yahr = /כן/.test(v);
+    else if(/^נרות חנוכה לפי/.test(k)) c.chanSunset = /שקיעה/.test(v);   // שמות שהיארצייט שלהם היום, מעל שורת הזמנים
     else if(/^תזמון מסכים/.test(k)){ try{ c.sched = JSON.parse(v); }catch(e){} }   // {guard, rules:[{v:'pic'|'n', days, from, to, d1, d2, on}]}
     else if(/^עיצוב/.test(k)) c.theme = /בהיר/.test(v) ? 'light' : /תמונה/.test(v) ? 'picture' : 'dark';
     else if(/^תמונה$/.test(k)){ try{ c.pic = JSON.parse(v); }catch(e){} }
@@ -799,6 +803,9 @@ function render(){
   } else if(sunsetJ){   // ביום רגיל: "זמן הדלקה" מחושב (לא מוצג) – כדי שתפילה שמוגדרת לפי הדלקת נרות תופיע גם בבדיקה ביום חול
     const sm = toMin(sunsetJ); if(sm !== null) BASE.candles = fromMin(sm - (+CFG.candleMin || 40));
   }
+  // חנוכה: נר הערב (הלילה שמתחיל היום) – כרטיס זמן הדלקה בימי חול (בשישי – לפני נרות שבת, במוצ"ש – אחרי צאת השבת)
+  const chanT = chanDay(data.h2), chanD = chanDay(data.h1);
+  if(chanT && !candles && !hav && n.dow !== 'Sat'){ const ct = CFG.chanSunset ? sunsetJ : (Z.tzeit7083deg || sunsetJ); if(ct) cards.push(['נרות חנוכה – נר ' + ORD_HE[chanT], ct, true]); }
   if(hav){
     cards.push([isSat ? 'צאת השבת' : 'צאת החג', hav.date, true]); BASE.havdalah = hav.date;
     cards.push([isSat ? 'צאת השבת לר״ת' : 'צאת החג לר״ת', Z.tzeit72min, true]);
@@ -827,9 +834,23 @@ function render(){
   const shabHol = items.find(i => i.category==='holiday' && i.date.slice(0,10)===data.sat);
   $('sub').textContent = parsha ? strip(parsha.hebrew || parsha.title) : (shabHol ? 'שבת ' + strip(shabHol.hebrew || shabHol.title) : '');
   PARASHA = $('sub').textContent; PARASHA_HE = parsha ? strip(parsha.hebrew || '') : '';
+  // שורת חנוכה מתחת לפרשה
+  let ch = '';
+  if(afterSunset && chanT) ch = 'חנוכה · נר ' + ORD_HE[chanT] + ' הערב';
+  else if(chanT) ch = (chanD ? 'חנוכה · ' : 'ערב חנוכה · ') + 'הערב נר ' + ORD_HE[chanT] + (n.dow === 'Fri' ? ' – להדליק לפני נרות שבת' : n.dow === 'Sat' ? ' (אחרי צאת השבת)' : '');
+  else if(chanD) ch = chanD === 8 ? 'זאת חנוכה' : 'חנוכה';
+  $('chan').textContent = ch; $('chan').hidden = !ch;
   picHeader();
 }
 
+// ---- חנוכה: מספר היום (1–8) לפי תאריך עברי {hd, hm, hy}, אחרת 0 ----
+const ORD_HE = ['', 'ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי', 'שמיני'];
+function chanDay(H){
+  if(!H || !H.hm) return 0;
+  if(H.hm === 'Kislev' && H.hd >= 25) return H.hd - 24;
+  if(H.hm === 'Tevet'){ const k = monthLen(H.hy, 'Kislev') - 24 + H.hd; return k <= 8 ? k : 0; }
+  return 0;
+}
 // ---- שבת מברכים: חישוב המולד (לפי החשבון המקובל, שעון ירושלים) ----
 const REG  = ['Tishrei','Cheshvan','Kislev','Tevet',"Sh'vat",'Adar','Nisan','Iyyar','Sivan','Tamuz','Av','Elul'];
 const LEAP = ['Tishrei','Cheshvan','Kislev','Tevet',"Sh'vat",'Adar I','Adar II','Nisan','Iyyar','Sivan','Tamuz','Av','Elul'];
@@ -1273,7 +1294,7 @@ function renderTicker(){
 
 function picHeader(){
   if(CFG.theme !== 'picture') return;
-  $('pDow').textContent = $('dow').textContent + (PARASHA ? ' · ' + PARASHA : '');
+  $('pDow').textContent = $('dow').textContent + (PARASHA ? ' · ' + PARASHA : '') + ($('chan').hidden ? '' : ' · ' + $('chan').textContent);
   $('pHdate').textContent = $('hdate').textContent;
   $('pG').textContent = $('gdate').textContent;
   if($('pDays')._h !== $('days').innerHTML){ $('pDays')._h = $('days').innerHTML; $('pDays').innerHTML = $('days').innerHTML; }
