@@ -1817,10 +1817,32 @@ function tick(){
   else if(n.s === '00'){ render(); renderYahr(); }
   else renderSlots();
   if(n.h==='03' && n.m==='00' && n.s==='00') { if(navigator.onLine) location.reload(); }   // רענון יומי (רק כשיש אינטרנט)
+  if(n.s === '30' && +n.m % 10 === 0) checkCode();   // גרסה חדשה של המסך עלתה? – נטען אותה (כל 10 דקות)
 }
 setInterval(tick, 1000); tick();
 addEventListener('resize', () => { document.querySelectorAll('.slot').forEach(el => fitStack(el, true)); fitCenter($('pCenter')); });
 setInterval(() => booted && load(), 3*60*60*1000);
+// עדכון קוד אוטומטי: כל 10 דקות בודקים אם קובץ המסך השתנה באתר, ואם כן – רענון (לא בזמן שיעור / תפילה)
+let CODE_SIG = null;
+async function codeSig(){
+  const r = await fetch(location.pathname + '?v=' + Date.now(), {cache: 'no-store'});
+  if(!r.ok) return null;
+  const t = await r.text(); let h = 0; for(let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0;
+  return t.length + ':' + h;
+}
+async function checkCode(){
+  if(EMBED || !navigator.onLine) return;
+  try{
+    const sig = await codeSig(); if(!sig) return;
+    if(CODE_SIG === null){ CODE_SIG = sig; return; }
+    if(sig !== CODE_SIG){
+      const n = nowParts();
+      if(liveNow(n) || (typeof prayerNow === 'function' && prayerNow(n))) return;   // נחכה לסיום – הבדיקה הבאה תרענן
+      location.reload();
+    }
+  }catch(e){}
+}
+setTimeout(checkCode, 20000);
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(MY_VER ? '../sw.js' : 'sw.js', {scope: MY_VER ? '../' : './'}).catch(()=>{});   // עבודה גם בלי אינטרנט
 document.addEventListener('click', () => {   // מסך מלא, ובטלפון/טאבלט – נעילה לרוחב
   const el = document.documentElement;
