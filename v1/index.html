@@ -1014,7 +1014,13 @@ function tefilaToday(H, base, dow0){
   if(CFG.tachanun && !yt){
     const noTach = rc || m === 'Nisan' || chanuka || (m === 'Iyyar' && (d === 14 || d === 18)) || (m === 'Sivan' && d <= 12) || (m === 'Av' && (d === 9 || d === 15))
       || (m === 'Elul' && d === 29) || (m === 'Tishrei' && d >= 9) || (m === "Sh'vat" && d === 15) || ((adar || m === 'Adar I') && (d === 14 || d === 15));
-    if(noTach) out.push(dow0 === 6 ? ['מנחה', 'אין אומרים צדקתך'] : ['תחנון', 'אין אומרים תחנון']);
+    if(noTach){
+      if(dow0 !== 6) out.push(['תחנון', 'אין אומרים תחנון']);
+      else {   // צדקתך – רק מחצות היום בשבת עד השקיעה (זמן מנחה)
+        const n = nowParts(), zc = data && data.z && data.z.times && data.z.times.chatzot;
+        if(n.dow === 'Sat' && zc && `${n.h}:${n.m}` >= t(zc)) out.push(['מנחה', 'אין אומרים צדקתך']);
+      }
+    }
   }
   const om = omerText(H);
   if(om) out.push(['ספירת העומר', om]);
