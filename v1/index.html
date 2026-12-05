@@ -1009,7 +1009,11 @@ function tefilaToday(H, base, dow0){
   let hallel = '';
   if(chanuka || (m === 'Tishrei' && d >= 15 && d <= (IL ? 22 : 23)) || (m === 'Nisan' && (d === 15 || (!IL && d === 16))) || (m === 'Sivan' && (d === 6 || (!IL && d === 7)))) hallel = 'הלל שלם';
   else if((m === 'Nisan' && d >= 16 && d <= (IL ? 21 : 22)) || (rc && !(m === 'Tishrei' && d === 1))) hallel = 'חצי הלל';
-  if(hallel) out.push(['הלל', hallel]);
+  if(hallel){   // הלל – רק בשחרית: מעלות השחר עד מנחה גדולה
+    const n = nowParts(), zt = (data && data.z && data.z.times) || {}, now = `${n.h}:${n.m}`;
+    const from = zt.alotHaShachar ? t(zt.alotHaShachar) : '04:00', to = zt.minchaGedola ? t(zt.minchaGedola) : (zt.chatzot ? fromMin(toMin(zt.chatzot) + 30) : '12:30');
+    if(now >= from && now < to) out.push(['הלל', hallel]);
+  }
   // תחנון (בימי חול). בשבת – ביום שלא היו אומרים בו תחנון, אין אומרים "צדקתך" במנחה
   if(CFG.tachanun && !yt){
     const noTach = rc || m === 'Nisan' || chanuka || (m === 'Iyyar' && (d === 14 || d === 18)) || (m === 'Sivan' && d <= 12) || (m === 'Av' && (d === 9 || d === 15))
