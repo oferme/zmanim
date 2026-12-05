@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 39;
+const SERVER_BUILD = 40;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -1124,6 +1124,8 @@ function settingsLines_(s, scr) {
   const learn = (s.learn || []).filter(k => !learnScr[k] || +learnScr[k] === scr);
   if (learn.length) L.push('! לימוד יומי: ' + learn.join(', '));
   L.push('! תחנון: ' + (s.tachanun === false ? 'לא' : 'כן'));
+  L.push('! תחנון במנחה שלפני: ' + (s.tachEve === false ? 'כן' : 'לא'));   // מנחה בערב יום שאין בו תחנון (ערב חנוכה, ערב פורים…) – ברירת מחדל: אין תחנון
+  L.push('! תחנון במנחה ערב ראש חודש: ' + (s.tachErc ? 'לא' : 'כן'));   // מחלוקת – ברירת מחדל: אומרים
   L.push('! תזכורת נוסח: ' + (s.remind === 0 ? 'תמיד' : (s.remind || 30)));
   if (s.omerB) L.push('! ספירת העומר: בעומר');
   if (s.haftara && s.nusach) L.push('! הפטרה: ' + (s.nusach === 'seph' ? 'ספרד' : 'אשכנז') + (s.haftFrom === 'day' ? ', רק בשבת' : ''));
@@ -1470,7 +1472,7 @@ function saveSettings(id, key, s) {
     liveType: liveType_(s), liveObs: s.liveObs !== false,
     haftara: !!s.haftara, haftFrom: s.haftFrom === 'day' ? 'day' : 'erev', nusach: ['ashk', 'seph'].includes(s.nusach) ? s.nusach : '',
     mazalTitle: String(s.mazalTitle || '').replace(/[\r\n]/g, ' ').trim().slice(0, 40),
-    learn: (s.learn || []).filter(k => LEARN_KEYS.includes(k)), tachanun: s.tachanun !== false, remind: [0, 14, 30].includes(+s.remind) && s.remind !== '' && s.remind !== undefined ? +s.remind : 30, omerB: !!s.omerB,
+    learn: (s.learn || []).filter(k => LEARN_KEYS.includes(k)), tachanun: s.tachanun !== false, tachEve: s.tachEve !== false, tachErc: !!s.tachErc, remind: [0, 14, 30].includes(+s.remind) && s.remind !== '' && s.remind !== undefined ? +s.remind : 30, omerB: !!s.omerB,
     mazal: (s.mazal || []).slice(0, 40).filter(z => String(z.text || '').trim() && DATE_RE.test(z.from))
       .map(z => ({ scr: scr_(z.scr), title: String(z.title || '').replace(/[\r\n\[\]:]+/g, ' ').trim().slice(0, 40), text: String(z.text).replace(/[\r\n]+/g, ' ').trim().slice(0, 150), from: z.from, to: DATE_RE.test(z.to) && z.to >= z.from ? z.to : z.from })),
     zoomLink: LIVE_RE[liveType_(s)].test(String(s.zoomLink || '').trim()) ? String(s.zoomLink).trim().slice(0, 300) : '',

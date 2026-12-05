@@ -465,6 +465,8 @@ function parseSettings(text){
     else if(/^טבלת פרשות/.test(k)){ try{ c.ptable = JSON.parse(v); }catch(e){} }   // זמני שבת לפי פרשה: {cols:[{label,day}], rows:[{k,v:[]}]}
     else if(/^פס הלכות/.test(k)) c.hal = {speed: /איטי/.test(v) ? 'slow' : /מהיר/.test(v) ? 'fast' : 'normal'};   // פס הלכות נע (מסך תמונה)   // מסך תמונה: מסגרת, קוביות ותוכן המרכז
     else if(/לימוד יומי/.test(k)) c.learn = v.split(/[,\s]+/).filter(x => LEARN_DEF[x]);
+    else if(/^תחנון במנחה שלפני/.test(k)) c.tachEve = /לא/.test(v);   // לא אומרים במנחה שלפני יום בלי תחנון
+    else if(/^תחנון במנחה ערב ראש חודש/.test(k)) c.tachErc = /לא/.test(v);
     else if(/^תחנון/.test(k)) c.tachanun = !/^(לא|no|0)/i.test(v);
     else if(/תזכורת נוסח/.test(k)) c.remind = /תמיד|כל/.test(v) ? 0 : +((v.match(/\d+/)||[30])[0]);
     else if(/ספירת העומר/.test(k)) c.omerB = /בעומר/.test(v);
@@ -962,6 +964,11 @@ function tefilaToday(H, base, dow0){
   if(!H || !H.hm) return [];
   const m = H.hm, d = H.hd, IL = CFG.israel !== false, out = [];
   const adar = m === 'Adar' || m === 'Adar II';
+  // שעות: אחרי השקיעה H הוא כבר היום העברי הבא. ביום – עלות השחר / חצות / מנחה גדולה של היום
+  const NP = nowParts(), NOW = `${NP.h}:${NP.m}`, ZT = (data && data.z && data.z.times) || {};
+  const AFTER = !!(data && data.h1 && (H.hd !== data.h1.hd || H.hm !== data.h1.hm));
+  const ALOT = ZT.alotHaShachar ? t(ZT.alotHaShachar) : '04:00', NOON = ZT.chatzot ? t(ZT.chatzot) : '12:00';
+  const DAYTIME = !AFTER && NOW >= ALOT, AFTERNOON = !AFTER && NOW >= NOON;
   const items = ((data && data.cal && data.cal.items) || []).filter(i => i.date.slice(0,10) === base);
   // שינויי נוסח קבועים מוצגים רק בימים הראשונים אחרי השינוי (ברירת מחדל 30 יום – אז כבר רגילים)
   const W = CFG.remind, list = isLeap(H.hy) ? LEAP : REG;
@@ -983,7 +990,8 @@ function tefilaToday(H, base, dow0){
   if(IL) rain = (m === 'Cheshvan' && d >= 7) || ['Kislev','Tevet',"Sh'vat",'Adar','Adar I','Adar II'].includes(m) || (m === 'Nisan' && d < 15);
   else { const g = new Date(base + 'T12:00:00Z'), y = g.getUTCFullYear(), mo = g.getUTCMonth() + 1, gl = yy => (yy % 4 === 0 && yy % 100 !== 0) || yy % 400 === 0;
          rain = (mo === 12 && g.getUTCDate() >= (gl(y + 1) ? 6 : 5)) || (mo <= 4 && !(m === 'Nisan' && d >= 15) && !['Iyyar','Sivan'].includes(m)); }
-  out.push(['ברכת השנים', rain ? 'ותן טל ומטר לברכה' : 'ותן ברכה']);
+  const ytToday = (m === 'Tishrei' && (d <= 2 || d === 10 || (d >= 15 && d <= (IL ? 22 : 23)) )) || (m === 'Nisan' && (d === 15 || d === (IL ? 21 : 22) || (!IL && (d === 16 || d === 21)))) || (m === 'Sivan' && (d === 6 || (!IL && d === 7)));
+  if(dow0 !== 6 && !ytToday) out.push(['ברכת השנים', rain ? 'ותן טל ומטר לברכה' : 'ותן ברכה']);   // אין ברכת השנים בשבת ובחג
   { let k;
     if(rain && IL) k = since('Cheshvan', 7);
     else if(rain){ const g = new Date(base + 'T12:00:00Z'), y0 = g.getUTCMonth() === 11 ? g.getUTCFullYear() : g.getUTCFullYear() - 1, gl = yy => (yy % 4 === 0 && yy % 100 !== 0) || yy % 400 === 0;
@@ -1004,31 +1012,46 @@ function tefilaToday(H, base, dow0){
   if(purim) out.push(['בתפילה ובברכת המזון', 'על הניסים (פורים)']);
   // תענית ציבור
   const fast = items.find(i => (i.subcat === 'fast' || /Tzom|Ta'anit Esther|Asara|Tish'a/i.test(i.title)) && !/Kippur|Bechorot/i.test(i.title));
-  if(fast) out.push(['תענית ציבור', /Tish'a/i.test(fast.title) ? 'עננו · במנחה: נחם' : 'עננו']);
+  if(fast){   // צום קל – מעלות השחר עד השקיעה; תשעה באב – כבר מהערב. "נחם" – במנחה (מחצות)
+    const av = /Tish'a/i.test(fast.title);
+    if(av) out.push(['תענית ציבור', 'עננו' + (AFTERNOON ? ' · במנחה: נחם' : '')]);
+    else if(DAYTIME) out.push(['תענית ציבור', 'עננו']);
+  }
   // הלל
   let hallel = '';
   if(chanuka || (m === 'Tishrei' && d >= 15 && d <= (IL ? 22 : 23)) || (m === 'Nisan' && (d === 15 || (!IL && d === 16))) || (m === 'Sivan' && (d === 6 || (!IL && d === 7)))) hallel = 'הלל שלם';
   else if((m === 'Nisan' && d >= 16 && d <= (IL ? 21 : 22)) || (rc && !(m === 'Tishrei' && d === 1))) hallel = 'חצי הלל';
   if(hallel){   // הלל – רק בשחרית: מעלות השחר עד מנחה גדולה
-    const n = nowParts(), zt = (data && data.z && data.z.times) || {}, now = `${n.h}:${n.m}`;
-    const from = zt.alotHaShachar ? t(zt.alotHaShachar) : '04:00', to = zt.minchaGedola ? t(zt.minchaGedola) : (zt.chatzot ? fromMin(toMin(zt.chatzot) + 30) : '12:30');
-    if(now >= from && now < to) out.push(['הלל', hallel]);
+    const to = ZT.minchaGedola ? t(ZT.minchaGedola) : fromMin(toMin(NOON) + 30);
+    if(DAYTIME && NOW < to) out.push(['הלל', hallel]);
   }
   // תחנון (בימי חול). בשבת – ביום שלא היו אומרים בו תחנון, אין אומרים "צדקתך" במנחה
+  // תחנון: רק ביום (מעלות השחר עד השקיעה). בשבת – "צדקתך" במנחה (מחצות). במנחה שלפני יום בלי תחנון – לפי ההגדרה
   if(CFG.tachanun && !yt){
-    const noTach = rc || m === 'Nisan' || chanuka || (m === 'Iyyar' && (d === 14 || d === 18)) || (m === 'Sivan' && d <= 12) || (m === 'Av' && (d === 9 || d === 15))
-      || (m === 'Elul' && d === 29) || (m === 'Tishrei' && d >= 9) || (m === "Sh'vat" && d === 15) || ((adar || m === 'Adar I') && (d === 14 || d === 15));
-    if(noTach){
-      if(dow0 !== 6) out.push(['תחנון', 'אין אומרים תחנון']);
-      else {   // צדקתך – רק מחצות היום בשבת עד השקיעה (זמן מנחה)
-        const n = nowParts(), zc = data && data.z && data.z.times && data.z.times.chatzot;
-        if(n.dow === 'Sat' && zc && `${n.h}:${n.m}` >= t(zc)) out.push(['מנחה', 'אין אומרים צדקתך']);
-      }
+    if(noTachDay(H)){
+      if(dow0 !== 6){ if(DAYTIME) out.push(['תחנון', 'אין אומרים תחנון']); }
+      else if(AFTERNOON) out.push(['מנחה', 'אין אומרים צדקתך']);
+    } else if(AFTERNOON && dow0 !== 6 && dow0 !== 5 && data.h2){
+      const N = data.h2, nrc = N.hd === 30 || N.hd === 1;
+      const eve = nrc ? !!CFG.tachErc : (CFG.tachEve !== false && (noTachDay(N) || isYomTov(N)));
+      if(eve) out.push(['תחנון', 'במנחה אין אומרים תחנון']);
     }
   }
-  const om = omerText(H);
-  if(om) out.push(['ספירת העומר', om]);
+  // ספירת העומר: עד חצות – הספירה של היום; מחצות עד השקיעה – של הערב; מהשקיעה – החדשה
+  if(AFTERNOON && data.h2){ const om2 = omerText(data.h2); if(om2) out.push(['ספירת העומר – הערב', om2]); }
+  else { const om = omerText(H); if(om) out.push(['ספירת העומר', om]); }
   return out;
+}
+// יום שאין בו תחנון (בלי שבת וחג – שם ממילא אין)
+function noTachDay(H){
+  const m = H.hm, d = H.hd, adar = m === 'Adar' || m === 'Adar II';
+  const kl = monthLen(H.hy, 'Kislev'), chan = (m === 'Kislev' && d >= 25) || (m === 'Tevet' && d <= (kl === 30 ? 2 : 3));
+  return d === 30 || d === 1 || m === 'Nisan' || chan || (m === 'Iyyar' && (d === 14 || d === 18)) || (m === 'Sivan' && d <= 12) || (m === 'Av' && (d === 9 || d === 15))
+    || (m === 'Elul' && d === 29) || (m === 'Tishrei' && d >= 9) || (m === "Sh'vat" && d === 15) || ((adar || m === 'Adar I') && (d === 14 || d === 15));
+}
+function isYomTov(H){
+  const m = H.hm, d = H.hd, IL = CFG.israel !== false;
+  return (m === 'Tishrei' && (d <= 2 || d === 10 || d === 15 || d === 22 || (!IL && (d === 16 || d === 23)))) || (m === 'Nisan' && (d === 15 || d === 21 || (!IL && (d === 16 || d === 22)))) || (m === 'Sivan' && (d === 6 || (!IL && d === 7)));
 }
 // קוביות ימי החודש: שבתות מודגשות, היום הכי מודגש
 function monthStrip(H, dow0){
