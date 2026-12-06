@@ -1108,11 +1108,11 @@ function parseDateLine(line){
   }
   return days.size ? {days, months} : null;
 }
-// ימים בשבוע: "[א-ה]", "[ראשון-חמישי]", "[חול]", "[ב,ה]", "[שבת]" (ז = שבת), או בלי סוגריים: "ימים א-ה", "ראשון עד חמישי"
+// ימים בשבוע: "[א-ה]", "[ראשון-חמישי]", "[חול]", "[ב,ה]", "[שבת]" / "[ש]" (גם ז = שבת), או בלי סוגריים: "ימים א-ה", "ראשון עד חמישי"
 const WD_NAMES = {'ראשון':0,'שני':1,'שלישי':2,'רביעי':3,'חמישי':4,'שישי':5,'שבת':6,'מוצש':6};
-const WD_LET = {'א':0,'ב':1,'ג':2,'ד':3,'ה':4,'ו':5,'ז':6};
+const WD_LET = {'א':0,'ב':1,'ג':2,'ד':3,'ה':4,'ו':5,'ז':6,'ש':6,'שב':6,'ששי':5,'שש':5};   // ש = שבת
 function parseWeekdays(str, lettersOk){
-  const toks = str.replace(/[׳״'"`]/g,'').replace(/\s+עד\s+/g,'-').replace(/[,،;]/g,' ').replace(/(^|\s)ו(?=\S)/g,' ').replace(/\s*[-–]\s*/g,'-').trim().split(/\s+/).filter(Boolean);
+  const toks = str.replace(/[׳״'"`]/g,'').replace(/\s+עד\s+/g,'-').replace(/[,،;]/g,' ').replace(/(^|\s)ו(?=[א-ת])/g,' ').replace(/\s*[-–]\s*/g,'-').trim().split(/\s+/).filter(Boolean);
   if(!toks.length) return null;
   const one = t => t in WD_NAMES ? WD_NAMES[t] : t.replace(/^יום/,'') in WD_NAMES ? WD_NAMES[t.replace(/^יום/,'')] : (lettersOk && t in WD_LET) ? WD_LET[t] : -1;
   const set = new Set();
