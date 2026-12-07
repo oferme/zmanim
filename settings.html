@@ -504,7 +504,7 @@ const OTHER = 'אחר / חוץ לארץ';
 const TZS = ['Asia/Jerusalem','Europe/London','Europe/Paris','Europe/Antwerp','America/New_York','America/Chicago','America/Los_Angeles','America/Toronto','America/Sao_Paulo','America/Argentina/Buenos_Aires','America/Mexico_City','Australia/Sydney','Africa/Johannesburg','Europe/Moscow','Europe/Kiev'];
 const SLOTS = [['msgs','הודעות'],['zmanim','זמני היום'],['prayers','תפילות'],['learn','לימוד יומי'],['tefila','היום בתפילה']];
 const SLOT_NAME = Object.assign({daf:'לימוד יומי'}, Object.fromEntries(SLOTS));
-let S = null, DOC = '', SCREENS = 1, EDIT = 1, AI = false;
+let S = null, DOC = '', SCREENS = 1, EDIT = 1, AI = false, FRAME = 1.25;   // FRAME = יחס המסגרת המרכזית במסך התמונה (המסך מדווח)
 // בחירת מסך לפריט (כשיש לבית הכנסת 2 מסכים): '' = בשניהם, '1' = רק הראשי, '2' = רק מסך 2
 function scrSeg(obj){
   const w = document.createElement('div');
@@ -703,7 +703,7 @@ function centerCard(c){
   if (c.type === 'shabbat') body = '<p class="hint">הזמנים נכנסים לבד: הדלקת נרות, צאת השבת, סוף זמן ק״ש, והתפילות שמוגדרות ל"שישי" ול"שבת" בלשונית תפילות.</p>' + f('ctl', 'כותרת (לא חובה)', 'זמני השבת · פרשת השבוע') + f('cnt', 'שורה בתחתית (לא חובה)', 'קידוש לכל הקהל אחרי התפילה');
   else if (c.type === 'chag') body = '<p class="hint">מוצג רק כשיש חג בימים הקרובים (מ-4 ימים לפני ועד צאת החג), עם זמני הדלקת הנרות וצאת החג.</p>' + f('ctl', 'כותרת (לא חובה)', 'זמני החג · שם החג') + f('cnt', 'שורה בתחתית (לא חובה)', '');
   else if (c.type === 'poster') body = f('ckk', 'שורה עליונה קטנה', 'למשל: הרצאה לנשים') + f('ctl', 'כותרת', 'הרב לוי – שלום בית') + f('ctx', 'טקסט', 'יום שלישי בשעה 20:00\nבעזרת נשים', true) + f('cnt', 'שורה בתחתית (לא חובה)', 'הכניסה חופשית');
-  else body = `<div class="imgprev">אין תמונה</div><button type="button" class="fit54" hidden>✨ יצירת התמונה מחדש ביחס המסגרת (5:4)</button><label class="add" style="text-align:center;cursor:pointer;display:block">העלאת תמונה<input type="file" class="cfile" accept="image/*" hidden></label>
+  else body = `<div class="imgprev">אין תמונה</div><button type="button" class="fit54" hidden>✨ יצירת התמונה מחדש בגודל המסגרת</button><label class="add" style="text-align:center;cursor:pointer;display:block">העלאת תמונה<input type="file" class="cfile" accept="image/*" hidden></label>
     <div><label class="cap">התאמה למסגרת</label><div class="seg cfit" data-vals="contain,cover" data-labels="כל התמונה,מילוי המסגרת"></div></div><p class="hint">מומלץ תמונה לרוחב (פוסטר של אירוע, תמונה של בית הכנסת).</p>`;
   d.innerHTML = body + `<div><label class="cap">ימים</label><div class="seg cds"></div></div>
     <div class="two"><div><label class="cap">מתאריך (לא חובה)</label><input class="field cf" type="date" dir="ltr"></div><div><label class="cap">עד תאריך</label><input class="field ct" type="date" dir="ltr"></div></div>
@@ -729,7 +729,7 @@ function centerCard(c){
     const showImg = src => {
       pv.innerHTML = src ? `<img src="${src}" alt="">` : 'אין תמונה'; fitBtn.hidden = true;
       const im = pv.querySelector('img');   // הכפתור מופיע רק כשהיחס רחוק מ-5:4
-      if (im) im.onload = () => { const r = im.naturalWidth / im.naturalHeight; fitBtn.hidden = !AI || Math.abs(r / 1.25 - 1) < .03; };   // רק כשיש מפתח בינה מלאכותית
+      if (im) im.onload = () => { const r = im.naturalWidth / im.naturalHeight; fitBtn.hidden = !AI || Math.abs(r / FRAME - 1) < .02; };   // רק כשיש מפתח בינה מלאכותית ושהיחס לא מתאים למסגרת
     };
     // התאמה ל-5:4: הבינה המלאכותית (Gemini) יוצרת את אותה תמונה מחדש ביחס 5:4 ומשלימה את הקצוות. קודם תצוגה מקדימה – ואז שמירה או ביטול
     fitBtn.addEventListener('click', async () => {
@@ -739,7 +739,10 @@ function centerCard(c){
         const k = Math.min(1, 1536 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
         cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
         cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-        const j = await post({shul:SHUL, key:KEY, action:'aiImg', data: cv.toDataURL('image/jpeg', 0.9)});
+        // היחס הקרוב ביותר ש-Gemini תומך בו (מעט רחב / גבוה יותר) – ואז חיתוך קטן ליחס המדויק של המסגרת
+        const ARS = [['21:9', 21/9], ['16:9', 16/9], ['3:2', 1.5], ['4:3', 4/3], ['5:4', 1.25], ['1:1', 1], ['4:5', .8], ['3:4', .75]];
+        const ar = ARS.reduce((b, x) => Math.abs(Math.log(x[1] / FRAME)) < Math.abs(Math.log(b[1] / FRAME)) ? x : b);
+        const j = await post({shul:SHUL, key:KEY, action:'aiImg', ratio: ar[0], data: cv.toDataURL('image/jpeg', 0.9)});
         const old = pv.innerHTML;
         pv.innerHTML = `<div style="text-align:center;width:100%"><img src="${j.data}" alt="" style="max-height:220px"><div style="display:flex;gap:8px;justify-content:center;margin-top:8px">
           <button type="button" class="fit54 ok" style="margin:0">✓ להשתמש בתמונה החדשה</button><button type="button" class="fit54 no" style="margin:0;border-color:var(--line);color:var(--muted)">ביטול</button></div></div>`;
@@ -748,17 +751,19 @@ function centerCard(c){
         pv.querySelector('.ok').onclick = async () => {
           status('שומר…', 'saving');
           try {
-            const ni = pv.querySelector('img'), c2 = document.createElement('canvas'), k2 = Math.min(1, 1600 / Math.max(ni.naturalWidth, ni.naturalHeight));
-            c2.width = Math.round(ni.naturalWidth * k2); c2.height = Math.round(ni.naturalHeight * k2);
-            const g2 = c2.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, c2.width, c2.height); g2.drawImage(ni, 0, 0, c2.width, c2.height);
+            // חיתוך מרכזי קטן ליחס המדויק של המסגרת, ואז "מילוי המסגרת" – כך התמונה ממלאת אותה עד הסוף
+            const ni = pv.querySelector('img'), nw = ni.naturalWidth, nh = ni.naturalHeight;
+            let sw = nw, sh = nh; if (nw / nh > FRAME) sw = nh * FRAME; else sh = nw / FRAME;
+            const c2 = document.createElement('canvas'), W2 = Math.min(1600, Math.round(sw)); c2.width = W2; c2.height = Math.round(W2 / FRAME);
+            const g2 = c2.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, c2.width, c2.height); g2.drawImage(ni, (nw - sw) / 2, (nh - sh) / 2, sw, sh, 0, 0, c2.width, c2.height);
             const data = c2.toDataURL('image/jpeg', 0.88);
             const r = await post({shul:SHUL, key:KEY, action:'img', data});
-            c.img = r.id; c._prev = data; c.fit = 'contain'; segSet(q('.cfit'), 'contain'); showImg(data); changed();
+            c.img = r.id; c._prev = data; c.fit = 'cover'; segSet(q('.cfit'), 'cover'); showImg(data); changed();
           } catch (err) { status('התמונה לא נשמרה', 'err'); }
         };
         fitBtn.hidden = true;
       } catch (err) { status(err.message || 'לא הצליח', 'err'); }
-      fitBtn.disabled = false; fitBtn.textContent = '✨ יצירת התמונה מחדש ביחס המסגרת (5:4)';
+      fitBtn.disabled = false; fitBtn.textContent = '✨ יצירת התמונה מחדש בגודל המסגרת';
     });
     if (c._prev) showImg(c._prev); else if (c.img) { pv.textContent = 'טוען…'; imgData(c.img).then(showImg).catch(() => showImg('')); }
     segment(q('.cfit'), c.fit || 'contain', v => { c.fit = v; changed(); });
@@ -1360,7 +1365,7 @@ async function load(){
     const j = await r.json();
     if (AppGate.is(j)) return AppGate.show(j, {api: API, shul: SHUL, key: KEY, kind: 'z', done: load});   // מכשיר שעוד לא אושר – רישום / קוד
     if (!j.ok) return fail(j.error || 'הקישור אינו תקין.');
-    S = j.s; DOC = j.doc; SCREENS = +j.screens || 1; AI = !!j.ai; bind(); BOUND = true; AppGate.nav($('appNav'), 'z', SHUL, KEY); nowCard(); status('מעודכן', 'saved');
+    S = j.s; DOC = j.doc; SCREENS = +j.screens || 1; AI = !!j.ai; FRAME = +j.frame || 1.25; bind(); BOUND = true; AppGate.nav($('appNav'), 'z', SHUL, KEY); nowCard(); status('מעודכן', 'saved');
   } catch(e){ fail('אין חיבור לאינטרנט. נסו שוב בעוד רגע.'); }
 }
 load();

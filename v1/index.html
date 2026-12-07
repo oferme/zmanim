@@ -1888,6 +1888,19 @@ async function checkCode(){
   }catch(e){}
 }
 setTimeout(checkCode, 20000);
+// מסך התמונה: מדווח לשרת את היחס של המסגרת המרכזית (לאפליקציה – ליצירת תמונה שממלאת אותה בדיוק). פעם ביום / כשמשתנה
+function reportFrame(){
+  if(EMBED) return;
+  const el = document.querySelector('.pstage .ppic .in'); if(!el || !el.clientWidth) return;
+  const u = Math.min(innerWidth / 100, innerHeight * 1.7778 / 100), pad = 2 * .6 * u;   // השוליים כשמוצגת תמונה (.in.img)
+  const w = el.clientWidth - pad, h = el.clientHeight - pad;
+  if(w < 50 || h < 50) return;
+  const r = (w / h).toFixed(3), k = 'zm_frame_' + SHUL;
+  let last = ''; try{ last = localStorage.getItem(k) || ''; }catch(e){}
+  if(last.split('|')[0] === r && Date.now() - (+last.split('|')[1] || 0) < 864e5) return;
+  fetch(`${API}?shul=${encodeURIComponent(SHUL)}&what=frame&r=${r}`).then(() => { try{ localStorage.setItem(k, r + '|' + Date.now()); }catch(e){} }).catch(() => {});
+}
+setInterval(reportFrame, 5 * 60000); setTimeout(reportFrame, 30000);
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(MY_VER ? '../sw.js' : 'sw.js', {scope: MY_VER ? '../' : './'}).catch(()=>{});   // עבודה גם בלי אינטרנט
 document.addEventListener('click', () => {   // מסך מלא, ובטלפון/טאבלט – נעילה לרוחב
   if(EMBED) return;   // בתוך מסך אחר – מסך מלא היה מכסה את התפריט של המסך העליון
