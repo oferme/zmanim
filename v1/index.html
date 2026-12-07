@@ -1793,6 +1793,7 @@ function openMenu(){
   $('menuNote').textContent = '';
   $('bBlack').textContent = manualBlack ? 'החזרת המסך' : 'מסך שחור';
   Switcher.fillMenu($('swB'), closeMenu);   // מעבר למסך תמונה / רגיל / לוח נשמה
+  if($('menu').parentNode !== document.body) document.body.appendChild($('menu'));   // מעל המסך שנפתח מעל הדף (מסך תמונה / לוח נשמה)
   $('menu').classList.add('on');
   clearTimeout(menuTimer); menuTimer = setTimeout(closeMenu, 15000);
 }
@@ -1889,6 +1890,7 @@ async function checkCode(){
 setTimeout(checkCode, 20000);
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register(MY_VER ? '../sw.js' : 'sw.js', {scope: MY_VER ? '../' : './'}).catch(()=>{});   // עבודה גם בלי אינטרנט
 document.addEventListener('click', () => {   // מסך מלא, ובטלפון/טאבלט – נעילה לרוחב
+  if(EMBED) return;   // בתוך מסך אחר – מסך מלא היה מכסה את התפריט של המסך העליון
   const el = document.documentElement;
   if(!document.fullscreenElement && el.requestFullscreen)
     el.requestFullscreen().then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{});

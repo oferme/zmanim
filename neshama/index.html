@@ -458,7 +458,7 @@ if(SHUL && !Switcher.embed) Switcher.init({shul: SHUL, own: 'n', api: API, dev: 
 setInterval(() => render(), 30 * 1000);
 addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => render(true), 300); });                     // החלפת היום בשקיעה
 // מסך מלא בלחיצה (במחשב בלי קיוסק)
-document.addEventListener('click', () => { const el = document.documentElement; if(!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(()=>{}); });
+document.addEventListener('click', () => { if(Q.get('embed') === '1') return; const el = document.documentElement; if(!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(()=>{}); });
 if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('../sw.js', {scope: '../'}).catch(()=>{});
 </script>
 </body>
