@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 40;
+const SERVER_BUILD = 41;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -859,6 +859,7 @@ function doPost(e) {
     if (b.action === 'logo') return json_(saveLogo_(id, b.key, String(b.data || '')));
     if (b.action === 'img') return json_(saveImage_(id, b.key, String(b.data || '')));
     if (b.action === 'aiTable') return json_(aiTable_(id, b.key, String(b.data || '')));
+    if (b.action === 'aiImg') return json_(aiImg_(id, b.key, String(b.data || '')));   // תמונה חדשה ביחס 5:4 (Gemini)
     if (/^n(put|del|set)$/.test(String(b.action))) return json_(neshPost_(id, b.key, b));
     if (b.action === 'tset') return json_(schedSave_(id, b.sched));   // אפליקציית תזמון המסכים   // אפליקציית לוח הנשמה
     saveSettings(id, b.key, b.s || {});
@@ -1274,6 +1275,34 @@ function aiTable_(id, key, data) {
   const good = out.filter(x => !x.error);
   if (!good.length) return { ok: false, error: out[0].error };
   return { ok: true, r: good[0], alt: good[1] || null };
+}
+// תמונה מרכזית ביחס 5:4: Gemini יוצר את אותה תמונה מחדש ומשלים את הקצוות (בלי שוליים ובלי חיתוך)
+// דגם: GEMINI_IMG_MODEL (ברירת מחדל gemini-2.5-flash-image). אותה מכסה יומית של AI_DAILY
+const AI_IMG_PROMPT = 'Recreate this exact image in a 5:4 landscape aspect ratio. Keep everything that is in the original image the same: ' +
+  'the subject, people, buildings, colors, style, and any text exactly as written (do not change, translate or add letters). ' +
+  'Extend the scene naturally beyond the original edges to fill the new frame. No borders, no blur, no frames, no added text or logos.';
+function aiImg_(id, key, data) {
+  const f = id ? findRow_(id) : null;
+  if (!f || !key || String(f.row[C.key]) !== key) return { ok: false, error: 'אין הרשאה' };
+  const p = aiProps_(), gk = p.getProperty('GEMINI_KEY');
+  if (!gk) return { ok: false, error: 'יצירת תמונה עדיין לא הופעלה – פנו למנהל המערכת' };
+  const m = data.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+  if (!m) return { ok: false, error: 'אפשר להשתמש בתמונה JPG / PNG' };
+  if (m[2].length > 14e6) return { ok: false, error: 'התמונה גדולה מדי' };
+  const cache = CacheService.getScriptCache(), qk = 'aiq_' + id + '_' + Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyyMMdd');
+  const used = +(cache.get(qk) || 0), lim = +(p.getProperty('AI_DAILY') || 15);
+  if (used >= lim) return { ok: false, error: 'הגעתם למכסה היומית (' + lim + '). נסו מחר.' };
+  cache.put(qk, String(used + 1), 6 * 3600);
+  const res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (p.getProperty('GEMINI_IMG_MODEL') || 'gemini-2.5-flash-image') + ':generateContent', {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': gk },
+    payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: m[1], data: m[2] } }, { text: AI_IMG_PROMPT }] }],
+      generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '5:4' } } }) });
+  const body = parseJson_(res.getContentText()) || {};
+  if (res.getResponseCode() !== 200) return { ok: false, error: 'Gemini: ' + ((body.error && body.error.message) || ('שגיאה ' + res.getResponseCode())) };
+  const part = ((((body.candidates || [])[0] || {}).content || {}).parts || []).find(x => x.inlineData || x.inline_data);
+  const img = part && (part.inlineData || part.inline_data);
+  if (!img || !img.data) return { ok: false, error: 'לא התקבלה תמונה – נסו שוב' };
+  return { ok: true, data: 'data:' + (img.mimeType || img.mime_type || 'image/png') + ';base64,' + img.data };
 }
 
 // ===================== פס הלכות (ספריא) =====================

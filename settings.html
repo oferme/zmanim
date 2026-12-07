@@ -703,7 +703,7 @@ function centerCard(c){
   if (c.type === 'shabbat') body = '<p class="hint">הזמנים נכנסים לבד: הדלקת נרות, צאת השבת, סוף זמן ק״ש, והתפילות שמוגדרות ל"שישי" ול"שבת" בלשונית תפילות.</p>' + f('ctl', 'כותרת (לא חובה)', 'זמני השבת · פרשת השבוע') + f('cnt', 'שורה בתחתית (לא חובה)', 'קידוש לכל הקהל אחרי התפילה');
   else if (c.type === 'chag') body = '<p class="hint">מוצג רק כשיש חג בימים הקרובים (מ-4 ימים לפני ועד צאת החג), עם זמני הדלקת הנרות וצאת החג.</p>' + f('ctl', 'כותרת (לא חובה)', 'זמני החג · שם החג') + f('cnt', 'שורה בתחתית (לא חובה)', '');
   else if (c.type === 'poster') body = f('ckk', 'שורה עליונה קטנה', 'למשל: הרצאה לנשים') + f('ctl', 'כותרת', 'הרב לוי – שלום בית') + f('ctx', 'טקסט', 'יום שלישי בשעה 20:00\nבעזרת נשים', true) + f('cnt', 'שורה בתחתית (לא חובה)', 'הכניסה חופשית');
-  else body = `<div class="imgprev">אין תמונה</div><button type="button" class="fit54" hidden>⤢ התאמת התמונה למסגרת (5:4)</button><label class="add" style="text-align:center;cursor:pointer;display:block">העלאת תמונה<input type="file" class="cfile" accept="image/*" hidden></label>
+  else body = `<div class="imgprev">אין תמונה</div><button type="button" class="fit54" hidden>✨ יצירת התמונה מחדש ביחס המסגרת (5:4)</button><label class="add" style="text-align:center;cursor:pointer;display:block">העלאת תמונה<input type="file" class="cfile" accept="image/*" hidden></label>
     <div><label class="cap">התאמה למסגרת</label><div class="seg cfit" data-vals="contain,cover" data-labels="כל התמונה,מילוי המסגרת"></div></div><p class="hint">מומלץ תמונה לרוחב (פוסטר של אירוע, תמונה של בית הכנסת).</p>`;
   d.innerHTML = body + `<div><label class="cap">ימים</label><div class="seg cds"></div></div>
     <div class="two"><div><label class="cap">מתאריך (לא חובה)</label><input class="field cf" type="date" dir="ltr"></div><div><label class="cap">עד תאריך</label><input class="field ct" type="date" dir="ltr"></div></div>
@@ -729,30 +729,36 @@ function centerCard(c){
     const showImg = src => {
       pv.innerHTML = src ? `<img src="${src}" alt="">` : 'אין תמונה'; fitBtn.hidden = true;
       const im = pv.querySelector('img');   // הכפתור מופיע רק כשהיחס רחוק מ-5:4
-      if (im) im.onload = () => { const r = im.naturalWidth / im.naturalHeight; fitBtn.hidden = Math.abs(r / 1.25 - 1) < .03; };
+      if (im) im.onload = () => { const r = im.naturalWidth / im.naturalHeight; fitBtn.hidden = !AI || Math.abs(r / 1.25 - 1) < .03; };   // רק כשיש מפתח בינה מלאכותית
     };
-    // התאמה ל-5:4: כל התמונה נשארת (לא נחתך כלום), והשוליים מתמלאים בגרסה מטושטשת של אותה תמונה
+    // התאמה ל-5:4: הבינה המלאכותית (Gemini) יוצרת את אותה תמונה מחדש ביחס 5:4 ומשלימה את הקצוות. קודם תצוגה מקדימה – ואז שמירה או ביטול
     fitBtn.addEventListener('click', async () => {
       const im = pv.querySelector('img'); if (!im) return;
-      fitBtn.disabled = true; status('מתאים את התמונה…', 'saving');
+      fitBtn.disabled = true; fitBtn.textContent = 'יוצר תמונה חדשה… (עד חצי דקה)'; status('יוצר תמונה…', 'saving');
       try {
-        const W = 1500, H = 1200, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-        const g = cv.getContext('2d'), iw = im.naturalWidth, ih = im.naturalHeight;
-        const kc = Math.max(W / iw, H / ih) * 1.15;   // רקע: התמונה ממלאת את כל המסגרת, מטושטשת חזק
-        if ('filter' in g) { g.filter = 'blur(45px)'; g.drawImage(im, (W - iw * kc) / 2, (H - ih * kc) / 2, iw * kc, ih * kc); g.filter = 'none'; }
-        else {   // דפדפן בלי filter (אייפון ישן): הקטנה מאוד והגדלה חזרה
-          const sm = document.createElement('canvas'); sm.width = 10; sm.height = 8;
-          const sg = sm.getContext('2d'), k2 = Math.max(10 / iw, 8 / ih); sg.drawImage(im, (10 - iw * k2) / 2, (8 - ih * k2) / 2, iw * k2, ih * k2);
-          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(sm, -60, -60, W + 120, H + 120);
-        }
-        g.fillStyle = 'rgba(255,253,247,.35)'; g.fillRect(0, 0, W, H);
-        const k = Math.min(W / iw, H / ih), w = iw * k, h = ih * k;
-        g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 18; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
-        const data = cv.toDataURL('image/jpeg', 0.88);
-        const j = await post({shul:SHUL, key:KEY, action:'img', data});
-        c.img = j.id; c._prev = data; c.fit = 'contain'; segSet(q('.cfit'), 'contain'); showImg(data); changed();
-      } catch (err) { status('התמונה לא נשמרה', 'err'); }
-      fitBtn.disabled = false;
+        const k = Math.min(1, 1536 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+        cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+        const j = await post({shul:SHUL, key:KEY, action:'aiImg', data: cv.toDataURL('image/jpeg', 0.9)});
+        const old = pv.innerHTML;
+        pv.innerHTML = `<div style="text-align:center;width:100%"><img src="${j.data}" alt="" style="max-height:220px"><div style="display:flex;gap:8px;justify-content:center;margin-top:8px">
+          <button type="button" class="fit54 ok" style="margin:0">✓ להשתמש בתמונה החדשה</button><button type="button" class="fit54 no" style="margin:0;border-color:var(--line);color:var(--muted)">ביטול</button></div></div>`;
+        status('בדקו את התמונה החדשה', '');
+        pv.querySelector('.no').onclick = () => { pv.innerHTML = old; fitBtn.hidden = false; };
+        pv.querySelector('.ok').onclick = async () => {
+          status('שומר…', 'saving');
+          try {
+            const ni = pv.querySelector('img'), c2 = document.createElement('canvas'), k2 = Math.min(1, 1600 / Math.max(ni.naturalWidth, ni.naturalHeight));
+            c2.width = Math.round(ni.naturalWidth * k2); c2.height = Math.round(ni.naturalHeight * k2);
+            const g2 = c2.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, c2.width, c2.height); g2.drawImage(ni, 0, 0, c2.width, c2.height);
+            const data = c2.toDataURL('image/jpeg', 0.88);
+            const r = await post({shul:SHUL, key:KEY, action:'img', data});
+            c.img = r.id; c._prev = data; c.fit = 'contain'; segSet(q('.cfit'), 'contain'); showImg(data); changed();
+          } catch (err) { status('התמונה לא נשמרה', 'err'); }
+        };
+        fitBtn.hidden = true;
+      } catch (err) { status(err.message || 'לא הצליח', 'err'); }
+      fitBtn.disabled = false; fitBtn.textContent = '✨ יצירת התמונה מחדש ביחס המסגרת (5:4)';
     });
     if (c._prev) showImg(c._prev); else if (c.img) { pv.textContent = 'טוען…'; imgData(c.img).then(showImg).catch(() => showImg('')); }
     segment(q('.cfit'), c.fit || 'contain', v => { c.fit = v; changed(); });
