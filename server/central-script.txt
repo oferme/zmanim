@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 46;
+const SERVER_BUILD = 47;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -697,9 +697,13 @@ function appAction_(id, b) {
 // כתיבת קוד חדש לשורה. עם גרש = טקסט (עמודה מסוג "טקסט" בטבלה לא מקבלת מספר), ואם לא נקלט – כמספר
 function appWriteCode_(sh, r, rows) {
   const code = appNewCode_(rows || sh.getDataRange().getValues()), cell = sh.getRange(r, A.code + 1);
-  try { cell.setValue("'" + code); SpreadsheetApp.flush(); } catch (e) {}
-  if (appCode8_(cell.getValue()) !== code) { try { cell.setValue(Number(code)); SpreadsheetApp.flush(); } catch (e) {} }
-  return appCode8_(cell.getValue()) === code ? code : '';
+  let err = '';
+  try { cell.setValue("'" + code); SpreadsheetApp.flush(); } catch (e) { err = String(e.message || e); }
+  if (appCode8_(cell.getValue()) !== code) { try { cell.setValue(Number(code)); SpreadsheetApp.flush(); } catch (e) { err += ' | ' + (e.message || e); } }
+  if (appCode8_(cell.getValue()) !== code) { try { sh.getRange(r, 1, 1, A.code + 1).setValues([sh.getRange(r, 1, 1, A.code).getValues()[0].concat(["'" + code])]); SpreadsheetApp.flush(); } catch (e) { err += ' | ' + (e.message || e); } }
+  const ok = appCode8_(cell.getValue()) === code;
+  if (!ok) PropertiesService.getScriptProperties().setProperty('APP_CODE_ERR', 'שורה ' + r + ': ' + (err || 'הקוד לא נשמר בתא (' + JSON.stringify(cell.getValue()) + ')'));
+  return ok ? code : '';
 }
 function appSendCode_(sh, r) {
   let row = sh.getRange(r, 1, 1, APP_HEAD.length).getValues()[0];
@@ -727,7 +731,7 @@ function onAppEdit(e) {
     rows.forEach((row, k) => {
       const kind = String(row[A.app]).trim() === APP_NAME.n ? 'n' : 'z';
       cache.remove('app' + kind + '_' + String(row[A.shul]).trim().toLowerCase() + '_' + row[A.dev]);
-      if (String(row[A.status]).trim() === 'מאושר' && !row[A.sent]) appSendCode_(sh, Math.max(r0, 2) + k);
+      if (String(row[A.status]).trim() === 'מאושר' && (!row[A.sent] || !/[1-9]/.test(String(row[A.code])))) appSendCode_(sh, Math.max(r0, 2) + k);
     });
   } catch (err) { Logger.log(err); }
 }
@@ -743,8 +747,10 @@ function ensureAppTrigger_() {
 function sendAppCodes() {
   ensureAppTrigger_();
   const sh = appSheet_(), rows = sh.getDataRange().getValues(); let n = 0;
-  for (let i = 1; i < rows.length; i++) if (String(rows[i][A.status]).trim() === 'מאושר' && !rows[i][A.sent] && appSendCode_(sh, i + 1)) n++;
-  SpreadsheetApp.getUi().alert(n ? 'נשלחו ' + n + ' קודים במייל.' : 'אין שורות מאושרות שמחכות לקוד. מעכשיו – כל אישור שולח את הקוד לבד.');
+  const P = PropertiesService.getScriptProperties(); P.deleteProperty('APP_CODE_ERR');
+  for (let i = 1; i < rows.length; i++) if (String(rows[i][A.status]).trim() === 'מאושר' && (!rows[i][A.sent] || !/[1-9]/.test(String(rows[i][A.code]))) && appSendCode_(sh, i + 1)) n++;
+  const err = P.getProperty('APP_CODE_ERR');
+  SpreadsheetApp.getUi().alert((n ? 'נשלחו ' + n + ' קודים במייל.' : 'אין שורות מאושרות שמחכות לקוד. מעכשיו – כל אישור שולח את הקוד לבד.') + (err ? '\n\nבעיה בכתיבת קוד: ' + err : ''));
 }
 // ---------- מסכים בתשלום, תזמון ומדידת שימוש ----------
 // 'מסך תמונה בתשלום' (תיבת סימון) / 'לוח נשמה' (מכסת מסכי לוח נשמה > 0) = שולם. מסך שלא שולם: מוצג בלחיצה כפולה או בתזמון
