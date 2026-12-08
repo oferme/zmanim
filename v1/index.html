@@ -463,7 +463,7 @@ function parseSettings(text){
     if(/^מסך תמונה בתשלום/.test(k)) c.paidS2 = /כן/.test(v);   // מסך תמונה / לוח נשמה ששולמו (אחרת – מכסת שעות בחודש)
     else if(/^לוח נשמה בתשלום/.test(k)) c.paidN = /כן/.test(v);
     else if(/^יש לוח נשמה/.test(k)) c.hasNesh = /כן/.test(v);
-    else if(/^פס יארצייט/.test(k)) c.yahr = /כן/.test(v);
+    else if(/^פס יארצייט/.test(k)){ c.yahr = /כן|תפיל/.test(v); c.yahrPray = /תפיל/.test(v); }   // כן = תמיד, 'לא בתפילות' = מוסתר מרבע שעה לפני תפילה
     else if(/^נרות חנוכה לפי/.test(k)) c.chanSunset = /שקיעה/.test(v);   // שמות שהיארצייט שלהם היום, מעל שורת הזמנים
     else if(/^תזמון מסכים/.test(k)){ try{ c.sched = JSON.parse(v); }catch(e){} }   // {guard, rules:[{v:'pic'|'n', days, from, to, d1, d2, on}]}
     else if(/^עיצוב/.test(k)) c.theme = /בהיר/.test(v) ? 'light' : /תמונה/.test(v) ? 'picture' : 'dark';
@@ -1735,7 +1735,7 @@ function prayerNow(n){   // "בזמן תפילה": מרבע שעה לפני תפ
 }
 function renderYahr(){
   const box = $('yTick'), k = $('yTickK'), list = SCREEN === 1 && CFG.yahr ? yahrToday() : [];
-  const on = list.length > 0 && !prayerNow(nowParts());
+  const on = list.length > 0 && !(CFG.yahrPray && prayerNow(nowParts()));
   box.hidden = !on;
   if(!on){ if(k._anim){ k._anim.cancel(); k._anim = null; } k._h = ''; return; }
   const html = list.map(p => `<span>${esc(p.name + (p.title ? '\u00a0' + p.title : ''))} <small>נלב״ע ${esc(HEB.fmt({d: p.d, m: p.m, y: p.y}, true))} · תנצב״ה</small></span>`).join('<span>✦</span>');

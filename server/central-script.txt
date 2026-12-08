@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 48;
+const SERVER_BUILD = 49;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -1175,7 +1175,7 @@ function settingsLines_(s, scr) {
   if (s.mazalTitle) L.push('! כותרת ברכה: ' + s.mazalTitle);
   (s.mazal || []).filter(z => onScr_(z, scr)).forEach(z => { if (z.text && DATE_RE.test(z.from)) L.push('! מזל טוב ' + z.from + ' ' + (DATE_RE.test(z.to) ? z.to : z.from) + (z.title ? ' [' + z.title + ']' : '') + ': ' + z.text); });
   { const h = cleanHal_(s.hal); if (h.on && onScr_(h, scr)) L.push('! פס הלכות: ' + ({ slow: 'איטי', normal: 'רגיל', fast: 'מהיר' })[h.speed]); }
-  if (scr === 1 && s.yahr !== false) L.push('! פס יארצייט: כן');   // שמות שהיארצייט שלהם היום (מלוח הנשמה) – רק במסך הרגיל
+  if (scr === 1 && s.yahr !== false) L.push('! פס יארצייט: ' + (s.yahr === 'pray' ? 'לא בתפילות' : 'כן'));   // שמות שהיארצייט שלהם היום (מלוח הנשמה) – רק במסך הרגיל
   if (s.screenOff) L.push('מסך כבוי');
   if (s.nightOff && /^\d{1,2}:\d{2}$/.test(s.nightFrom) && /^\d{1,2}:\d{2}$/.test(s.nightTo)) L.push('מסך כבוי ' + s.nightFrom + '-' + s.nightTo);
   (s.offDates || []).forEach(o => {   // כיבוי בתאריך עברי מסוים, למשל: מסך כבוי יב חשון 16:00-21:00
@@ -1536,7 +1536,7 @@ function saveSettings(id, key, s) {
     closeAt: (parseJson_(f.row[C.settings]) || {}).closeAt || '',
     logoId: (parseJson_(f.row[C.settings]) || {}).logoId || '', logoUrl: (parseJson_(f.row[C.settings]) || {}).logoUrl || '',
     header: ['none', 'name', 'logo', 'both'].includes(s.header) ? s.header : 'none', gdate: s.gdate === 'short' ? 'short' : 'long',
-    yahr: s.yahr !== false, chanTime: s.chanTime === 'sunset' ? 'sunset' : 'tzeit', netzChai: !!s.netzChai, netzSrc: ['elev', 'tab'].includes(s.netzSrc) ? s.netzSrc : 'sea', netzTab: cleanNetzTab_(s.netzTab), screenOff: !!s.screenOff, nightOff: !!s.nightOff,
+    yahr: s.yahr === false ? false : s.yahr === 'pray' ? 'pray' : true, chanTime: s.chanTime === 'sunset' ? 'sunset' : 'tzeit', netzChai: !!s.netzChai, netzSrc: ['elev', 'tab'].includes(s.netzSrc) ? s.netzSrc : 'sea', netzTab: cleanNetzTab_(s.netzTab), screenOff: !!s.screenOff, nightOff: !!s.nightOff,
     nightFrom: /^\d{1,2}:\d{2}$/.test(s.nightFrom) ? s.nightFrom : '', nightTo: /^\d{1,2}:\d{2}$/.test(s.nightTo) ? s.nightTo : '',
     offDates: (s.offDates || []).slice(0, 30).filter(o => +o.d >= 1 && +o.d <= 30 && HEB_MONTHS.includes(o.m))
       .map(o => ({ d: +o.d, m: o.m, from: TIME_RE.test(o.from) ? o.from : '', to: TIME_RE.test(o.to) ? o.to : '' })),

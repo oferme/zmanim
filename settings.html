@@ -256,7 +256,8 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
     </div>
     <div class="card">
       <h2>לוח נשמה</h2>
-      <div class="row"><div class="lbl"><b>פס יארצייט במסך הרגיל</b><small>שמות מלוח הנשמה שהיארצייט שלהם היום, מעל שורת הזמנים. לא רץ בזמן תפילה</small></div><label class="sw"><input type="checkbox" id="yahr"><span></span></label></div>
+      <label class="cap" style="margin-top:12px">פס יארצייט במסך הרגיל <small style="color:var(--muted)">– שמות מלוח הנשמה שהיארצייט שלהם היום, מעל שורת הזמנים</small></label>
+      <div class="seg" id="yahr" data-vals="on,pray,off" data-labels="תמיד,לא בזמן תפילה,לא להציג"></div>
     </div>
     <div class="card">
       <h2>חנוכה</h2>
@@ -1104,8 +1105,7 @@ function bind(){
   $('tachanun').addEventListener('change', e => { S.tachanun = e.target.checked; changed(); });
   $('tachEve').checked = S.tachEve !== false; $('tachEve').addEventListener('change', e => { S.tachEve = e.target.checked; changed(); });
   $('tachErc').checked = !!S.tachErc; $('tachErc').addEventListener('change', e => { S.tachErc = e.target.checked; changed(); });
-  $('yahr').checked = S.yahr !== false;
-  $('yahr').addEventListener('change', e => { S.yahr = e.target.checked; changed(); });
+  segment($('yahr'), S.yahr === false ? 'off' : S.yahr === 'pray' ? 'pray' : 'on', v => { S.yahr = v === 'off' ? false : v === 'pray' ? 'pray' : true; changed(); });
   segment($('remind'), String(S.remind ?? 30), v => { S.remind = +v; changed(); });
   segment($('omerB'), S.omerB ? '1' : '0', v => { S.omerB = v === '1'; changed(); });
   $('haftara').checked = !!S.haftara; $('haftBox').hidden = !S.haftara;
