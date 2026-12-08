@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 43;
+const SERVER_BUILD = 44;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -573,12 +573,19 @@ function isOpen_(row, col) { const v = row[C[col || 'open']]; return v === true 
 // מכסה (עמודות 'מכסת אפליקציות' / 'מכסת אפליקציות לוח נשמה'): כמה מכשירים מאושרים לבד. ריק / 0 = כל מכשיר באישור ידני.
 // 'ללא אישור אפליקציה' / 'ללא אישור אפליקציה לוח נשמה' מסומן – האפליקציה נפתחת בלי רישום ('ללא אישור מסכים' – רק למסכים).
 const APP_SHEET = 'אפליקציות';
-const APP_HEAD = ['מזהה מכשיר', 'בית כנסת (מזהה)', 'אפליקציה', 'שם מלא', 'מייל', 'מכשיר', 'קוד', 'סטטוס', 'נרשם', 'נראה לאחרונה', 'קוד נשלח', 'הופעל', 'הערות'];
-const A = { dev: 0, shul: 1, app: 2, name: 3, mail: 4, ua: 5, code: 6, status: 7, first: 8, last: 9, sent: 10, act: 11, notes: 12 };
+const APP_HEAD = ['מזהה מכשיר', 'בית כנסת (מזהה)', 'אפליקציה', 'שם מלא', 'מייל', 'מכשיר', 'קוד', 'סטטוס', 'נרשם', 'נראה לאחרונה', 'קוד נשלח', 'הופעל', 'הערות', 'טלפון'];
+const A = { dev: 0, shul: 1, app: 2, name: 3, mail: 4, ua: 5, code: 6, status: 7, first: 8, last: 9, sent: 10, act: 11, notes: 12, phone: 13 };
 const APP_NAME = { z: 'לוח זמנים', n: 'לוח נשמה', t: 'תזמון מסכים' };
 const APP_Q = { z: 'appQ', n: 'appQn', t: 'appQt' }, APP_OPEN = { z: 'openApp', n: 'openAppN', t: 'openAppT' };
 const DEV_RE = /^[a-z0-9]{12,40}$/;
 const MAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// טלפון נייד: ישראלי 05XXXXXXXX (גם 9725...) או בינלאומי +XXXXXXXXX. מחזיר 05X-XXXXXXX / +XXXX, או '' אם לא תקין
+function appPhone_(v) {
+  let d = String(v || '').trim(), plus = /^\+/.test(d) || /^00/.test(d); d = d.replace(/\D/g, '').replace(/^00/, '');
+  if (/^9725\d{8}$/.test(d)) d = '0' + d.slice(3), plus = false;
+  if (/^05\d{8}$/.test(d)) return d.slice(0, 3) + '-' + d.slice(3);
+  return plus && /^[1-9]\d{8,14}$/.test(d) && !/^972/.test(d) ? '+' + d : '';
+}
 function appSheet_() {
   const ss = sheet_().getParent();
   let sh = ss.getSheetByName(APP_SHEET);
@@ -589,6 +596,9 @@ function appSheet_() {
     try { sh.getRange(2, A.status + 1, 1000, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['ממתין', 'מאושר', 'חסום'], true).build()); } catch (e) {}
     try { sh.hideColumns(A.dev + 1); } catch (e) {}
     try { statusColors_(); } catch (e) {}
+  }
+  if (sh.getLastColumn() < A.phone + 1 || String(sh.getRange(1, A.phone + 1).getValue()).trim() !== APP_HEAD[A.phone]) {   // לשונית ישנה – הוספת עמודת טלפון
+    if (!String(sh.getRange(1, A.phone + 1).getValue()).trim()) sh.getRange(1, A.phone + 1).setValue(APP_HEAD[A.phone]).setFontWeight('bold');
   }
   return sh;
 }
@@ -637,16 +647,18 @@ function appAction_(id, b) {
       const name = String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 60), mail = String(b.mail || '').trim().toLowerCase().slice(0, 100);
       if (name.length < 2) return { ok: false, error: 'נא למלא שם מלא' };
       if (!MAIL_RE.test(mail)) return { ok: false, error: 'כתובת המייל לא תקינה' };
+      const phone = appPhone_(b.phone);
+      if (!phone) return { ok: false, error: 'מספר הטלפון לא תקין (נייד, למשל 050-1234567)' };
       const ua = String(b.ua || '').slice(0, 60);
       if (i >= 0) {   // כבר רשום – עדכון פרטים (רק כשעוד לא אושר)
-        if (String(rows[i][A.status]).trim() === 'ממתין') sh.getRange(i + 1, A.name + 1, 1, 3).setValues([[name, mail, ua]]);
+        if (String(rows[i][A.status]).trim() === 'ממתין') { sh.getRange(i + 1, A.name + 1, 1, 3).setValues([[name, mail, ua]]); sh.getRange(i + 1, A.phone + 1).setValue(phone); }
         if (!String(rows[i][A.code]).trim()) sh.getRange(i + 1, A.code + 1).setValue(appNewCode_(rows));   // שורה שנוצרה בלי קוד (שגיאה ישנה)
         return appGate_(f, dev, kind) || { ok: true };
       }
       let approved = 0;
       for (let r = 1; r < rows.length; r++) if (String(rows[r][A.shul]).trim().toLowerCase() === id && String(rows[r][A.app]).trim() === APP_NAME[kind] && String(rows[r][A.status]).trim() === 'מאושר') approved++;
       const quota = parseInt(f.row[C[APP_Q[kind]]], 10) || 0, auto = approved < quota, now = new Date();
-      sh.appendRow([dev, id, APP_NAME[kind], name, mail, ua, '', auto ? 'מאושר' : 'ממתין', now, now, '', '', '']);
+      sh.appendRow([dev, id, APP_NAME[kind], name, mail, ua, '', auto ? 'מאושר' : 'ממתין', now, now, '', '', '', phone]);
       const r = sh.getLastRow();
       const cell = sh.getRange(r, A.code + 1);
       try { cell.setNumberFormat('@'); } catch (e) {}   // בגיליון שהוגדר כטבלה עם עמודה מסוג קבוע – אי אפשר לשנות פורמט

@@ -57,17 +57,19 @@
     const head = `<h2>${app}${shul}</h2><div class="sh">אישור המכשיר</div>`;
     if (res.gate === 'blocked') { g.innerHTML = `<div class="bx">${head}<div class="ic">⛔</div><p>המכשיר הזה אינו מורשה להשתמש באפליקציה.</p>${PH}</div>`; return; }
     if (res.gate === 'reg') {
-      g.innerHTML = `<div class="bx">${head}<p>כדי להשתמש באפליקציה צריך לרשום את המכשיר. אחרי האישור יישלח אליך קוד הפעלה במייל.</p>
+      g.innerHTML = `<div class="bx">${head}<p>כדי להשתמש באפליקציה צריך לרשום את המכשיר. אחרי האישור יישלח אליך קוד הפעלה במייל ובהודעה לטלפון.</p>
         <label for="agName">שם מלא</label><input id="agName" autocomplete="name">
         <label for="agMail">מייל</label><input id="agMail" type="email" dir="ltr" autocomplete="email" inputmode="email">
+        <label for="agTel">טלפון נייד</label><input id="agTel" type="tel" dir="ltr" autocomplete="tel" inputmode="tel" placeholder="050-1234567">
         <button id="agGo">שליחת בקשה</button><div class="err" id="agErr"></div>${PH}</div>`;
       g.querySelector('#agGo').onclick = async () => {
         const b = g.querySelector('#agGo'), er = g.querySelector('#agErr');
-        const name = g.querySelector('#agName').value.trim(), mail = g.querySelector('#agMail').value.trim();
+        const name = g.querySelector('#agName').value.trim(), mail = g.querySelector('#agMail').value.trim(), phone = g.querySelector('#agTel').value.trim(), pd = phone.replace(/\D/g, '');
         if (name.length < 2) { er.textContent = 'נא למלא שם מלא'; return; }
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { er.textContent = 'כתובת המייל לא תקינה'; return; }
+        if (!(/^0?5\d{8}$/.test(pd) || /^9725\d{8}$/.test(pd) || (/^(\+|00)/.test(phone) && pd.length >= 9))) { er.textContent = 'נא למלא מספר טלפון נייד תקין'; return; }
         b.disabled = true; er.textContent = '';
-        try { const j = await call({action:'appReg', name, mail, ua: ua()}); if (j.ok) return finish(); if (j.gate) draw(Object.assign({shul: res.shul}, j)); else { er.textContent = j.error || 'שגיאה'; b.disabled = false; } }
+        try { const j = await call({action:'appReg', name, mail, phone, ua: ua()}); if (j.ok) return finish(); if (j.gate) draw(Object.assign({shul: res.shul}, j)); else { er.textContent = j.error || 'שגיאה'; b.disabled = false; } }
         catch(e){ er.textContent = 'אין חיבור לאינטרנט'; b.disabled = false; }
       };
       return;
