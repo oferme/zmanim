@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 45;
+const SERVER_BUILD = 46;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -610,7 +610,7 @@ function setWhen_(rg, d) {
   catch (e) { try { rg.setValue(Utilities.formatDate(d, 'Asia/Jerusalem', 'dd/MM/yyyy HH:mm')); } catch (e2) {} }
 }
 const appCode8_ = v => String(v === undefined || v === null ? '' : v).replace(/\D/g, '').padStart(8, '0');
-function appNewCode_(rows) {
+function appNewCode_(rows) {   // 8 ספרות, ייחודי
   const used = {}; rows.forEach(r => { used[appCode8_(r[A.code])] = 1; });
   for (let i = 0; i < 200; i++) {
     const c = String(parseInt(Utilities.getUuid().replace(/-/g, '').slice(0, 12), 16) % 90000000 + 10000000);   // 8 ספרות, בלי אפס בהתחלה
@@ -659,7 +659,7 @@ function appAction_(id, b) {
       const ua = String(b.ua || '').slice(0, 60);
       if (i >= 0) {   // כבר רשום – עדכון פרטים (רק כשעוד לא אושר)
         if (String(rows[i][A.status]).trim() === 'ממתין') { sh.getRange(i + 1, A.name + 1, 1, 3).setValues([[name, mail, ua]]); sh.getRange(i + 1, A.phone + 1).setValue(phone); }
-        if (!String(rows[i][A.code]).trim()) sh.getRange(i + 1, A.code + 1).setValue(appNewCode_(rows));   // שורה שנוצרה בלי קוד (שגיאה ישנה)
+        if (!String(rows[i][A.code]).trim()) appWriteCode_(sh, i + 1, rows);   // שורה שנוצרה בלי קוד (שגיאה ישנה)
         return appGate_(f, dev, kind) || { ok: true };
       }
       let approved = 0;
@@ -667,8 +667,7 @@ function appAction_(id, b) {
       const quota = parseInt(f.row[C[APP_Q[kind]]], 10) || 0, auto = approved < quota, now = new Date();
       sh.appendRow([dev, id, APP_NAME[kind], name, mail, ua, '', auto ? 'מאושר' : 'ממתין', now, now, '', '', '', phone]);
       const r = sh.getLastRow();
-      const cell = sh.getRange(r, A.code + 1);
-      cell.setValue(appNewCode_(rows));   // בלי לשנות פורמט: בגיליון שהוגדר כטבלה זה נכשל (הקוד תמיד בלי 0 בהתחלה, אז מספר זה בסדר)
+      appWriteCode_(sh, r, rows);
       SpreadsheetApp.flush();
       if (auto) appSendCode_(sh, r);
       ensureAppTrigger_();
@@ -687,7 +686,7 @@ function appAction_(id, b) {
       const tk = 'appTry_' + dev, tries = +(cache.get(tk) || 0);
       if (tries >= 5) return { ok: false, error: 'יותר מדי ניסיונות. נסו שוב בעוד שעה.' };
       if (st !== 'מאושר') return { ok: false, error: 'הבקשה עוד ממתינה לאישור' };
-      if (appCode8_(b.code) !== appCode8_(rows[i][A.code]) || !String(b.code || '').replace(/\D/g, '')) { cache.put(tk, String(tries + 1), 3600); return { ok: false, error: 'הקוד שגוי' }; }
+      if (!/[1-9]/.test(String(rows[i][A.code])) || appCode8_(b.code) !== appCode8_(rows[i][A.code]) || !String(b.code || '').replace(/\D/g, '')) { cache.put(tk, String(tries + 1), 3600); return { ok: false, error: 'הקוד שגוי' }; }
       setWhen_(sh.getRange(i + 1, A.act + 1));
       cache.remove(tk);
       return { ok: true };
@@ -695,8 +694,19 @@ function appAction_(id, b) {
     return { ok: false, error: 'פעולה לא מוכרת' };
   } finally { lock.releaseLock(); }
 }
+// כתיבת קוד חדש לשורה. עם גרש = טקסט (עמודה מסוג "טקסט" בטבלה לא מקבלת מספר), ואם לא נקלט – כמספר
+function appWriteCode_(sh, r, rows) {
+  const code = appNewCode_(rows || sh.getDataRange().getValues()), cell = sh.getRange(r, A.code + 1);
+  try { cell.setValue("'" + code); SpreadsheetApp.flush(); } catch (e) {}
+  if (appCode8_(cell.getValue()) !== code) { try { cell.setValue(Number(code)); SpreadsheetApp.flush(); } catch (e) {} }
+  return appCode8_(cell.getValue()) === code ? code : '';
+}
 function appSendCode_(sh, r) {
-  const row = sh.getRange(r, 1, 1, APP_HEAD.length).getValues()[0];
+  let row = sh.getRange(r, 1, 1, APP_HEAD.length).getValues()[0];
+  if (!/[1-9]/.test(String(row[A.code]))) {   // אין קוד בשורה – יוצרים לפני השליחה (לא שולחים 00000000)
+    if (!appWriteCode_(sh, r)) return false;
+    row = sh.getRange(r, 1, 1, APP_HEAD.length).getValues()[0];
+  }
   const mail = String(row[A.mail]).trim(); if (!MAIL_RE.test(mail)) return false;
   const f = findRow_(String(row[A.shul]).trim().toLowerCase()), shul = f ? String(f.row[C.name] || '') : String(row[A.shul]);
   const code = appCode8_(row[A.code]), app = String(row[A.app]);
