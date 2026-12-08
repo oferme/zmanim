@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 50;
+const SERVER_BUILD = 51;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -1412,6 +1412,13 @@ function sefHe_(ref, vt, he) {
   try { const r2 = sefGet_('texts/' + sefRef_(ref) + '?context=0&commentary=0&pad=0&vhe=' + encodeURIComponent(vt.replace(/ /g, '_'))); if (has(r2.he)) return r2.he; } catch (e) {}
   try { const r3 = sefGet_('v3/texts/' + sefRef_(ref) + '?version=' + encodeURIComponent('hebrew|' + vt) + '&return_format=text_only');
     const v = (r3.versions || [])[0]; if (v && has(v.text)) return v.text; } catch (e) {}
+  // מהדורה אחרת עם רישיון מתאים (למשל כשבמנוקדת חסר הסימן)
+  let list = [];
+  try { list = sefGet_('texts/versions/' + sefRef_(String(ref).split(/[.:]| \d/)[0])); } catch (e) {}
+  for (const o of (Array.isArray(list) ? list : []).filter(v => (v.language === 'he' || v.actualLanguage === 'he') && v.versionTitle !== vt && okLic_(v.license))) {
+    try { const r4 = sefGet_('texts/' + sefRef_(ref) + '?context=0&commentary=0&pad=0&vhe=' + encodeURIComponent(o.versionTitle)); if (has(r4.he)) return r4.he; } catch (e) {}
+  }
+  try { const r5 = sefGet_('texts/' + sefRef_(ref) + '?context=0&commentary=0&pad=0'); if (has(r5.he) && okLic_(r5.heLicense)) return r5.he; } catch (e) {}   // מהדורת ברירת המחדל – רק אם הרישיון מתאים
   return he;
 }
 const heb_ = n => { const o = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], t = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'], h = ['', 'ק', 'ר', 'ש', 'ת'];
@@ -1493,7 +1500,7 @@ function halHebcal_(h, day) {
   }
   const rr = sefGet_('texts/' + sefRef_(ref) + '?context=0&commentary=0&pad=0&vhe=' + encodeURIComponent(ver.vt));
   const segs = flat_(sefHe_(ref, ver.vt, rr.he)).map(stripHtml_).filter(Boolean);
-  if (!segs.length) throw new Error('ספריא לא החזירה טקסט עבור ' + ref + ' (' + ver.vt + ')');
+  if (!segs.length) throw new Error('ספריא לא החזירה טקסט עבור ' + ref + ' (' + ver.vt + ') · Hebcal: ' + (it.title || ''));
   return { ok: true, title: HAL_HEBCAL[h.key], items: segs.map((t, i) => ({ label: i === 0 ? (rr.heRef || '') : '', text: t.slice(0, 4000) })), source: src };
 }
 // בדיקה מהדפדפן: ...exec?what=haltest&book=Mishnah Berurah
