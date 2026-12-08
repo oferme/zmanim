@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 49;
+const SERVER_BUILD = 50;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -1395,14 +1395,24 @@ const stripHtml_ = t => String(t || '').replace(/<sup[^>]*>[\s\S]*?<\/sup>/gi, '
 const flat_ = a => Array.isArray(a) ? a.reduce((x, y) => x.concat(flat_(y)), []) : (a ? [a] : []);
 // קטע (סימן) מספריא: {ref, heRef, segs:[...], next}
 function halSection_(ref, vt) {
-  const cache = CacheService.getScriptCache(), ck = 'hals_' + Utilities.base64EncodeWebSafe(vt + '|' + ref).slice(0, 200);
+  const cache = CacheService.getScriptCache(), ck = 'hals2_' + Utilities.base64EncodeWebSafe(vt + '|' + ref).slice(0, 200);
   const hit = cache.get(ck); if (hit) return JSON.parse(hit);
   const r = sefGet_('texts/' + sefRef_(ref) + '?context=0&commentary=0&pad=0' + (vt ? '&vhe=' + encodeURIComponent(vt) : ''));
+  if (vt) r.he = sefHe_(ref, vt, r.he);
   const sec = { ref: r.sectionRef || r.ref || ref, heRef: r.heSectionRef || r.heRef || '', segs: flat_(r.he).map(stripHtml_), next: r.next || '', index: r.indexTitle || '',
     lic: r.heLicense || '', vt: r.heVersionTitle || vt, depth: r.textDepth || 0, sections: r.sections || [] };
   const js = JSON.stringify(sec);
-  if (js.length < 95000) cache.put(ck, js, 21600);
+  if (js.length < 95000 && sec.segs.some(Boolean)) cache.put(ck, js, 21600);
   return sec;
+}
+// הטקסט העברי במהדורה מסוימת. אם v1 החזיר ריק (שם המהדורה לא זוהה) – עם קווים תחתונים, ואז דרך v3
+function sefHe_(ref, vt, he) {
+  const has = a => flat_(a).some(x => stripHtml_(x));
+  if (has(he)) return he;
+  try { const r2 = sefGet_('texts/' + sefRef_(ref) + '?context=0&commentary=0&pad=0&vhe=' + encodeURIComponent(vt.replace(/ /g, '_'))); if (has(r2.he)) return r2.he; } catch (e) {}
+  try { const r3 = sefGet_('v3/texts/' + sefRef_(ref) + '?version=' + encodeURIComponent('hebrew|' + vt) + '&return_format=text_only');
+    const v = (r3.versions || [])[0]; if (v && has(v.text)) return v.text; } catch (e) {}
+  return he;
 }
 const heb_ = n => { const o = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'], t = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'], h = ['', 'ק', 'ר', 'ש', 'ת'];
   let s = (n >= 400 ? 'ת' : '') + h[Math.floor((n % 400) / 100)]; n %= 100; s += n === 15 ? 'טו' : n === 16 ? 'טז' : t[Math.floor(n / 10)] + o[n % 10];
@@ -1414,13 +1424,13 @@ function halToday_(id, h, day) {
   if (h.src === 'text') return { ok: true, title: 'הלכה יומית', items: h.text.split(/\n{2,}/).map(t => ({ label: '', text: t.replace(/\n/g, ' ').trim() })).filter(x => x.text), source: '' };
   const cache = CacheService.getScriptCache();
   const sig = JSON.stringify([h.src, h.key, h.book, h.per, h.start, h.siman, h.seif, h.link, h.date]);
-  const ck = 'hald_' + id + '_' + day + '_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, sig)).slice(0, 12);
+  const ck = 'hald2_' + id + '_' + day + '_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, sig)).slice(0, 12);
   const hit = cache.get(ck); if (hit) return JSON.parse(hit);
   let out;
   try { out = h.src === 'hebcal' ? halHebcal_(h, day) : halBook_(id, h, day, sig); }
   catch (e) { out = { ok: false, error: String(e && e.message || e) }; }
   const js = JSON.stringify(out);
-  if (out.ok && js.length < 95000) cache.put(ck, js, 21600);
+  if (out.ok && out.items && out.items.length && js.length < 95000) cache.put(ck, js, 21600);   // תשובה ריקה לא נשמרת
   return out;
 }
 function halBook_(id, h, day, sig) {
@@ -1470,9 +1480,21 @@ function halHebcal_(h, day) {
   const first = halSection_(ref, '');
   const ver = halVersion_(first.index || ref.split(/[.,]/)[0]);
   if (!ver.vt) throw new Error('לא נמצאה מהדורה עברית עם רישיון לשימוש מסחרי');
+  const src = 'ספריא · ' + ver.vt + (ver.lic ? ' (' + ver.lic + ')' : '');
+  // הטווח של היום מהכותרת של Hebcal: "139:20-E" (עד סוף הסימן), "72:1-73:3", "12:4-9"
+  const idx = first.index || ref.split('.')[0], m = String(it.title || '').match(/(\d+):(\d+)(?:\s*-\s*(?:(\d+):)?(\d+|E))?\s*$/);
+  if (m) {
+    const s1 = +m[1], a1 = +m[2], s2 = m[3] ? +m[3] : s1, e2 = m[4] || String(a1), items = [];
+    for (let si = s1; si <= s2 && si - s1 < 10; si++) {
+      const sec = halSection_(idx + '.' + si, ver.vt), from = si === s1 ? a1 - 1 : 0, to = si === s2 && e2 !== 'E' ? Math.min(+e2, sec.segs.length) : sec.segs.length;
+      for (let i = from; i < to; i++) if (sec.segs[i]) items.push({ label: heb_(si) + ':' + heb_(i + 1), text: sec.segs[i].slice(0, 4000) });
+    }
+    if (items.length) return { ok: true, title: HAL_HEBCAL[h.key], items, source: src };
+  }
   const rr = sefGet_('texts/' + sefRef_(ref) + '?context=0&commentary=0&pad=0&vhe=' + encodeURIComponent(ver.vt));
-  const segs = flat_(rr.he).map(stripHtml_).filter(Boolean);
-  return { ok: true, title: HAL_HEBCAL[h.key], items: segs.map((t, i) => ({ label: i === 0 ? (rr.heRef || '') : '', text: t.slice(0, 4000) })), source: 'ספריא · ' + ver.vt + (ver.lic ? ' (' + ver.lic + ')' : '') };
+  const segs = flat_(sefHe_(ref, ver.vt, rr.he)).map(stripHtml_).filter(Boolean);
+  if (!segs.length) throw new Error('ספריא לא החזירה טקסט עבור ' + ref + ' (' + ver.vt + ')');
+  return { ok: true, title: HAL_HEBCAL[h.key], items: segs.map((t, i) => ({ label: i === 0 ? (rr.heRef || '') : '', text: t.slice(0, 4000) })), source: src };
 }
 // בדיקה מהדפדפן: ...exec?what=haltest&book=Mishnah Berurah
 function halTest_(book) {
