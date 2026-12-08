@@ -57,7 +57,7 @@
     const head = `<h2>${app}${shul}</h2><div class="sh">אישור המכשיר</div>`;
     if (res.gate === 'blocked') { g.innerHTML = `<div class="bx">${head}<div class="ic">⛔</div><p>המכשיר הזה אינו מורשה להשתמש באפליקציה.</p>${PH}</div>`; return; }
     if (res.gate === 'reg') {
-      g.innerHTML = `<div class="bx">${head}<p>כדי להשתמש באפליקציה צריך לרשום את המכשיר. אחרי האישור יישלח אליך קוד הפעלה במייל ובהודעה לטלפון.</p>
+      g.innerHTML = `<div class="bx">${head}<p>כדי להשתמש באפליקציה צריך לרשום את המכשיר. אחרי האישור יישלח אליך קוד הפעלה במייל.</p>
         <label for="agName">שם מלא</label><input id="agName" autocomplete="name">
         <label for="agMail">מייל</label><input id="agMail" type="email" dir="ltr" autocomplete="email" inputmode="email">
         <label for="agTel">טלפון נייד</label><input id="agTel" type="tel" dir="ltr" autocomplete="tel" inputmode="tel" placeholder="050-1234567">
