@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 47;
+const SERVER_BUILD = 48;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -1160,7 +1160,7 @@ function settingsLines_(s, scr) {
   [['rotR', 'ימין'], ['rotL', 'שמאל'], ['rotB', 'תחתונה']].forEach(([k, n]) => { if (s[k]) L.push('! החלפה ' + n + ': ' + s[k]); });
   L.push('! גודל שעון: ' + (s.clock || 100));
   L.push('! גודל שורה תחתונה: ' + (s.bottom || 90));
-  if (s.gdate === 'short') L.push('! תאריך לועזי: קצר');
+  if (s.gdate === 'short') L.push('! תאריך לועזי: קצר'); else if (s.gdate === 'long') L.push('! תאריך לועזי: מלא');   // בלי בחירה – המסך מציג קצר
   if (s.header && s.header !== 'none') L.push('! כותרת עליונה: ' + ({ name: 'שם', logo: 'לוגו', both: 'שם ולוגו' })[s.header]);
   if (s.logoUrl) L.push('! לוגו: ' + s.logoUrl);
   const learnScr = s.learnScr || {};

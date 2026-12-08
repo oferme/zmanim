@@ -8,7 +8,7 @@
 - **אפליקציית הגבאי (טלפון)**: `settings.html` (טאבים: t-loc, t-layout, t-pic, t-pray, t-msg, t-les, t-ctrl).
 - **שרת**: Google Apps Script שמחובר לגיליון "ניהול בתי כנסת" (גיליון "מסכים" = טבלה). הקוד: `server/central-script.txt` (הגרסה הבנויה, עם DISPLAY_URL ו-API_URL אמיתיים). עורכים את הקובץ הזה ישירות.
   - עדכון השרת: לדחוף ל-GitHub, ואז עופר מפעיל בגיליון תפריט "עדכון הקוד מ-GitHub" או "קישור לעדכון מהטלפון" (`selfUpdate_` דרך Apps Script API, פרויקט GCP zmanim-513514).
-  - כשמשנים שרת: להעלות `SERVER_BUILD` (כרגע 47) ובמסך `NEED_SERVER` (כרגע 19) אם המסך תלוי בשינוי.
+  - כשמשנים שרת: להעלות `SERVER_BUILD` (כרגע 48) ובמסך `NEED_SERVER` (כרגע 19) אם המסך תלוי בשינוי.
   - נקודות קצה: `?shul=&screen=2` (הגדרות כשורות "! מפתח: ערך"), `what=zoom`, `what=img`, `what=hal`, `what=haltest`, `what=update&admin=KEY`.
 - **מחשב Windows (קיוסק)**: `pc/` – `install.bat/ps1` (מעתיק ל-%LOCALAPPDATA%\ZmanimDisplay, מזהה כמו `ohel-moshe`, `ohel-moshe 2` או `ohel-moshe neshama` = לוח נשמה), `zmanim-online.bat` (Chrome --kiosk), `zoom-helper.ps1` (מצטרף לזום/אתר בזמני השיעורים, OBS ללוגו, מחזיר את המסך אחרי). אחרי שינוי – לבנות מחדש את `pc/zmanim-pc.zip`. אין עדכון אוטומטי לקבצי ה-PC: עופר מתקין מחדש. מדריך: luachscreen.com/pc
 - **Android TV**: Xiaomi TV Box S 3 + Fully Kiosk. מדריך: luachscreen.com/tv (`tv/index.html`).
@@ -37,6 +37,7 @@
 - קבצים חדשים (addShul, לוח נשמה, לוגו, תמונה) נוצרים ישר בתיקיית בית הכנסת (`rowFolder_`).
 
 ## מסכים
+- מבנה המסך הרגיל (v1, `.top` = grid, 12/2026): עמודה ימנית – תאריך (`.dblk`: יום + לועזי בשורה אחת, עברי מתחת, `fitDate` מקטין) ומתחתיו משבצת ימין; אמצע – שם/לוגו (`#hmid`) ומתחתיו שעון/פרשה/חג; עמודה שמאלית – משבצת שמאל לכל הגובה. קו אחד מתחת לתאריך ולשם. תאריך לועזי: ברירת מחדל קצר (`! תאריך לועזי: מלא` לארוך).
 - מסך 1 (ראשי) ומסך 2 (`&screen=2`, למשל מסך תמונה במסדרון). עמודות בגיליון: 'מסכים' (מכסה), 'קישור למסך 2'.
 - ערכות נושא: dark / light / picture (מסגרות gold / vintage / ornate, מרכז: שבת, חג, פוסטר, תמונה), `theme` ו-`theme2`.
 - לכל פריט (תפילות, מזל טוב, לימוד, שיעורים, הודעות במסמך) יש בחירת מסך (`scr`, בשרת `onScr_`). במסמך ההודעות: תגיות `[מסך 2]` / `[מסך ראשי]`.

@@ -284,7 +284,7 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
       <input type="range" id="bottom" min="60" max="100" step="5">
       <label class="cap" style="margin-top:12px">תאריך לועזי</label>
       <div class="seg" id="gdate" data-vals="long,short" data-labels="25 באוקטובר 2026,25.10.2026"></div>
-      <label class="cap" style="margin-top:12px">למעלה, באמצע בין התאריכים</label>
+      <label class="cap" style="margin-top:12px">למעלה, באמצע (מעל השעון)</label>
       <div class="seg" id="header" data-vals="none,name,logo,both" data-labels="ריק,שם בית הכנסת,לוגו,לוגו ושם"></div>
       <div id="logoBox" hidden style="margin-top:10px">
         <div id="logoPrev" style="display:flex;align-items:center;justify-content:center;min-height:70px;border:1px dashed var(--line);border-radius:12px;padding:8px;color:var(--muted);font-size:14px">אין לוגו</div>
@@ -1048,7 +1048,7 @@ function bind(){
   ['slotR','slotL','slotB'].forEach(slotPicker);
   $('clock').value = S.clock || 100; $('clockV').textContent = (S.clock || 100) + '%';
   $('clock').addEventListener('input', e => { S.clock = +e.target.value; $('clockV').textContent = S.clock + '%'; preview(); changed(); });
-  segment($('gdate'), S.gdate || 'long', v => { S.gdate = v; changed(); });
+  segment($('gdate'), S.gdate || 'short', v => { S.gdate = v; changed(); });
   const syncLogo = () => { $('logoBox').hidden = !['logo','both'].includes(S.header);
     $('logoPrev').innerHTML = S.logoUrl ? `<img src="${S.logoUrl}" style="max-height:90px;max-width:100%">` : 'אין לוגו'; };
   segment($('header'), S.header || 'none', v => { S.header = v; syncLogo(); changed(); });

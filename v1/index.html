@@ -29,8 +29,6 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 .hmid span{font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:calc(var(--u)*3.6);color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 calc(var(--u)*2) rgba(226,184,87,.25)}
 .blk .small{font-size:calc(var(--u)*1.9);color:var(--muted);font-weight:600}
 .blk .big{font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:calc(var(--u)*3.4);color:var(--gold2);line-height:1.15}
-.blk.left{text-align:left}
-.blk.left .big{color:var(--text);font-family:'Heebo',sans-serif;font-weight:800;font-size:calc(var(--u)*3)}
 .center{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1.2)}
 .clock{direction:ltr;font-weight:800;font-size:calc(var(--u)*17);line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.01em;text-shadow:0 0 calc(var(--u)*3) rgba(226,184,87,.18)}
 .clock .sec{font-size:.32em;color:var(--gold);margin-left:.15em;vertical-align:.12em}
@@ -72,6 +70,18 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 .ytick .tk small{font-family:'Heebo',sans-serif;font-weight:500;font-size:.72em;color:var(--muted)}
 .slot.side{position:absolute;top:calc(var(--u)*1.6);bottom:calc(var(--u)*1.6);width:calc(var(--u)*20.5);display:flex;flex-direction:column;justify-content:center}
 .slot.L{left:0}.slot.R{right:0}
+/* מבנה עליון: ימין = תאריך + משבצת ימין, אמצע = שם/לוגו + שעון, שמאל = משבצת שמאל לכל הגובה. קו אחד מתחת לתאריך ולשם */
+.top{flex:1;min-height:0;display:grid;grid-template-columns:calc(var(--u)*20.5) 1fr calc(var(--u)*20.5);grid-template-rows:auto 1fr;padding-bottom:calc(var(--u)*1.6)}
+.top>.dblk{grid-column:1;grid-row:1;padding-bottom:calc(var(--u)*.8);border-bottom:1px solid var(--line);min-width:0}
+.dblk .drow{display:flex;justify-content:space-between;align-items:baseline;gap:calc(var(--u)*1);white-space:nowrap}
+.dblk .drow b{font-family:'Heebo',sans-serif;font-weight:700;color:var(--text)}
+.dblk .big{white-space:nowrap}
+.top>header{grid-column:2;grid-row:1;position:relative;display:flex;align-items:center;justify-content:center;margin-left:calc(var(--u)*1.6);padding:0 0 calc(var(--u)*.8);border-bottom:1px solid var(--line);min-width:0}
+.top>header .hmid{position:static;transform:none;max-width:100%}
+.top>.slot.side{position:relative;top:auto;bottom:auto;left:auto;right:auto;width:auto;min-height:0}
+.top>.slot.R{grid-column:1;grid-row:2;margin-top:calc(var(--u)*1.6)}
+.top>.slot.L{grid-column:3;grid-row:1/3}
+.top>.center{grid-column:2;grid-row:2;min-width:0}
 .pnl{border:1px solid var(--line);border-radius:calc(var(--u)*1.2);background:var(--card);padding:calc(var(--u)*1) calc(var(--u)*1.4) calc(var(--u)*1.2);text-align:center;animation:fadein .6s}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 .pnl.tall{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -328,25 +338,21 @@ body.th-pic.fr-v{background:#2a1d0e}
 <div id="live"></div>
 <div id="rotHint">לתצוגה מלאה – סובבו את המכשיר לרוחב ולחצו על המסך</div>
 <div class="stage">
-  <header>
-    <div class="hmid" id="hmid"></div>
-    <div class="blk">
-      <div class="small" id="dow">&nbsp;</div>
-      <div class="big" id="hdate">&nbsp;</div>
-    </div>
-    <div class="blk left">
-      <div class="small">תאריך לועזי</div>
-      <div class="big" id="gdate">&nbsp;</div>
-    </div>
-  </header>
+  <div class="top">
+  <div class="blk dblk">
+    <div class="small drow"><span id="dow">&nbsp;</span><b id="gdate"></b></div>
+    <div class="big" id="hdate">&nbsp;</div>
+  </div>
+  <header><div class="hmid" id="hmid"></div></header>
+  <div class="slot side R" id="slotR"></div>
+  <div class="slot side L" id="slotL"></div>
   <div class="center">
-    <div class="slot side L" id="slotL"></div>
-    <div class="slot side R" id="slotR"></div>
     <div class="clockrow">
       <div class="clock"><span id="hm">--:--</span><span class="sec" id="sec">--</span></div>
     </div>
     <div class="sub" id="sub"></div>
     <div class="chan" id="chan" hidden></div>
+  </div>
   </div>
   <div class="ytick" id="yTick" hidden><div class="tt">יום הזיכרון היום</div><div class="tv"><div class="tk" id="yTickK"></div></div></div>
   <div class="grid" id="grid"></div>
@@ -471,7 +477,7 @@ function parseSettings(text){
     else if(/תזכורת נוסח/.test(k)) c.remind = /תמיד|כל/.test(v) ? 0 : +((v.match(/\d+/)||[30])[0]);
     else if(/ספירת העומר/.test(k)) c.omerB = /בעומר/.test(v);
     else if(/כותרת ברכה/.test(k)) c.mazalTitle = v;
-    else if(/תאריך לועזי/.test(k)) c.gShort = /קצר|מספר/.test(v);
+    else if(/תאריך לועזי/.test(k)) c.gShort = !/מלא|ארוך/.test(v);   // ברירת מחדל: קצר (25.10.2026)
     else if(/כותרת עליונה/.test(k)) c.header = /שם ולוגו|שניהם/.test(v) ? 'both' : /לוגו/.test(v) ? 'logo' : /שם/.test(v) ? 'name' : 'none';
     else if(/^לוגו/.test(k)) c.logo = /^https:\/\//.test(v) ? v : '';
     else if(/^הפטרה/.test(k)){ c.haftara = /ספרד|עדות/.test(v) ? 'seph' : 'ashk'; c.haftDay = /בשבת|ביום|בחג/.test(v); }
@@ -521,6 +527,7 @@ function parseSettings(text){
       (c.prayers = c.prayers || []).push({q: q.trim(), label, value: v});
     }
   }
+  if(c.gShort === undefined) c.gShort = true;
   c.slotR = c.slotR || ['daf']; c.slotL = c.slotL || ['msgs']; c.slotB = c.slotB || ['zmanim'];
   c.clock = c.clock || 100; c.rotate = c.rotate || 30;
   c.bottom = Math.min(100, Math.max(60, c.bottom || 90));   // ברירת מחדל 90% – שלא ייגע במשבצות שבצדדים
@@ -769,6 +776,14 @@ function applyTheme(){
   $('pstage').className = 'pstage f-' + fr + (CFG.pic && CFG.pic.days === false ? ' nodays' : '');
   headerMid();
 }
+// התאריך בראש העמודה הימנית – מקטינים את הגופן אם לא נכנס בשורה אחת
+function fitDate(){
+  for(const el of [document.querySelector('.dblk .drow'), $('hdate')]){
+    if(!el) continue; el.style.fontSize = '';
+    const w = el.parentNode.clientWidth; let f = parseFloat(getComputedStyle(el).fontSize), k = 0;
+    while(w && el.scrollWidth > w + 1 && k++ < 20){ f *= .94; el.style.fontSize = f + 'px'; }
+  }
+}
 function render(){
   const n = nowParts(), now = NOW();
   $('dow').textContent  = new Intl.DateTimeFormat('he-IL',{timeZone:TZ,weekday:'long'}).format(now);
@@ -785,6 +800,7 @@ function render(){
   const afterSunset = sunsetJ && `${n.h}:${n.m}` >= t(sunsetJ);
   const hd = strip((afterSunset ? data.h2 : data.h1).hebrew);
   $('hdate').textContent = afterSunset ? 'אור ל' + hd : hd;
+  fitDate();
 
   const items = (data.cal && data.cal.items) || [];
   const todays = cat => items.find(i => i.category===cat && i.date.slice(0,10)===data.today);
