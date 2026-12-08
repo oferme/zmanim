@@ -640,6 +640,7 @@ function appAction_(id, b) {
       const ua = String(b.ua || '').slice(0, 60);
       if (i >= 0) {   // כבר רשום – עדכון פרטים (רק כשעוד לא אושר)
         if (String(rows[i][A.status]).trim() === 'ממתין') sh.getRange(i + 1, A.name + 1, 1, 3).setValues([[name, mail, ua]]);
+        if (!String(rows[i][A.code]).trim()) sh.getRange(i + 1, A.code + 1).setValue(appNewCode_(rows));   // שורה שנוצרה בלי קוד (שגיאה ישנה)
         return appGate_(f, dev, kind) || { ok: true };
       }
       let approved = 0;
