@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 44;
+const SERVER_BUILD = 45;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -602,6 +602,13 @@ function appSheet_() {
   }
   return sh;
 }
+// כתיבת תאריך ושעה לתא. בגיליון שהוגדר כטבלה, עמודה מסוג קבוע (לא תאריך) לא מקבלת אובייקט תאריך
+// ("אי אפשר להגדיר את פורמט המספר...") – אז נכתב כטקסט
+function setWhen_(rg, d) {
+  d = d || new Date();
+  try { rg.setValue(d); SpreadsheetApp.flush(); }
+  catch (e) { try { rg.setValue(Utilities.formatDate(d, 'Asia/Jerusalem', 'dd/MM/yyyy HH:mm')); } catch (e2) {} }
+}
 const appCode8_ = v => String(v === undefined || v === null ? '' : v).replace(/\D/g, '').padStart(8, '0');
 function appNewCode_(rows) {
   const used = {}; rows.forEach(r => { used[appCode8_(r[A.code])] = 1; });
@@ -630,7 +637,7 @@ function appGate_(f, dev, kind) {
   if (st === 'חסום') return { ok: false, gate: 'blocked', shul, error: 'המכשיר הזה אינו מורשה' };
   if (st !== 'מאושר') return { ok: false, gate: 'wait', shul, mail, error: 'ממתין לאישור' };
   if (!rows[i][A.act]) return { ok: false, gate: 'code', shul, mail, error: 'יש להזין את הקוד שנשלח במייל' };
-  sh.getRange(i + 1, A.last + 1).setValue(new Date());
+  setWhen_(sh.getRange(i + 1, A.last + 1));
   cache.put(ck, '1', 600);
   return null;
 }
@@ -661,8 +668,7 @@ function appAction_(id, b) {
       sh.appendRow([dev, id, APP_NAME[kind], name, mail, ua, '', auto ? 'מאושר' : 'ממתין', now, now, '', '', '', phone]);
       const r = sh.getLastRow();
       const cell = sh.getRange(r, A.code + 1);
-      try { cell.setNumberFormat('@'); } catch (e) {}   // בגיליון שהוגדר כטבלה עם עמודה מסוג קבוע – אי אפשר לשנות פורמט
-      cell.setValue(appNewCode_(rows));
+      cell.setValue(appNewCode_(rows));   // בלי לשנות פורמט: בגיליון שהוגדר כטבלה זה נכשל (הקוד תמיד בלי 0 בהתחלה, אז מספר זה בסדר)
       SpreadsheetApp.flush();
       if (auto) appSendCode_(sh, r);
       ensureAppTrigger_();
@@ -682,7 +688,7 @@ function appAction_(id, b) {
       if (tries >= 5) return { ok: false, error: 'יותר מדי ניסיונות. נסו שוב בעוד שעה.' };
       if (st !== 'מאושר') return { ok: false, error: 'הבקשה עוד ממתינה לאישור' };
       if (appCode8_(b.code) !== appCode8_(rows[i][A.code]) || !String(b.code || '').replace(/\D/g, '')) { cache.put(tk, String(tries + 1), 3600); return { ok: false, error: 'הקוד שגוי' }; }
-      sh.getRange(i + 1, A.act + 1).setValue(new Date());
+      setWhen_(sh.getRange(i + 1, A.act + 1));
       cache.remove(tk);
       return { ok: true };
     }
@@ -699,7 +705,7 @@ function appSendCode_(sh, r) {
     body: 'שלום ' + row[A.name] + ',\n\nהמכשיר שלך אושר לאפליקציית ' + app + ' של ' + shul + '.\nקוד ההפעלה: ' + code + '\n\nפותחים את האפליקציה ומזינים את הקוד.\n\nLuachScreen',
     htmlBody: '<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px">שלום ' + String(row[A.name]).replace(/</g, '&lt;') + ',<br><br>המכשיר שלך אושר לאפליקציית <b>' + app + '</b> של <b>' + shul.replace(/</g, '&lt;') + '</b>.<br><br>קוד ההפעלה:<div style="font-size:34px;font-weight:bold;letter-spacing:6px;margin:12px 0;direction:ltr;text-align:right">' + code + '</div>פותחים את האפליקציה ומזינים את הקוד.<br><br>LuachScreen</div>'
   });
-  sh.getRange(r, A.sent + 1).setValue(new Date());
+  setWhen_(sh.getRange(r, A.sent + 1));
   return true;
 }
 // שינוי סטטוס בלשונית "אפליקציות": "מאושר" → שולח את הקוד במייל (פעם אחת). כל שינוי – מנקה את המטמון של השורה (כך ש"חסום" תקף מיד)
@@ -795,14 +801,14 @@ function useRow_(f, view, add) {
     for (let i = 1; i < rows.length; i++) if (String(rows[i][U.month]) === mk && String(rows[i][U.shul]).trim().toLowerCase() === id && String(rows[i][U.view]) === USE_NAME[view]) { r = i; break; }
     let min = r > 0 ? (+rows[r][U.min] || 0) : 0, alerted = r > 0 && !!rows[r][U.alert];
     min += add;
-    const vals = [mk, id, String(f.row[C.name] || id), USE_NAME[view], lim, Math.round(min / 6) / 10, min, alerted ? rows[r][U.alert] : ''];
+    const vals = ["'" + mk, id, String(f.row[C.name] || id), USE_NAME[view], lim, Math.round(min / 6) / 10, min, alerted ? rows[r][U.alert] : ''];
     if (!alerted && lim > 0 && min >= lim * 60 * 0.8) {   // מייל למנהל – פעם אחת בחודש לכל שורה
       try { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'LuachScreen: ' + vals[2] + ' – ' + USE_NAME[view] + ' הגיע ל-80% מהמכסה',
         vals[2] + ' (' + id + ') השתמשו ב-' + vals[5] + ' שעות מתוך ' + lim + ' שעות של ' + USE_NAME[view] + ' בחודש ' + mk + '.\nהזדמנות להציע להם לשלם על המסך.'); } catch (e) {}
-      vals[7] = new Date();
+      vals[7] = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'dd/MM/yyyy HH:mm');
     }
     if (r > 0) { if (add || +rows[r][U.lim] !== lim || alerted !== !!vals[7]) sh.getRange(r + 1, 1, 1, vals.length).setValues([vals]); }
-    else { sh.appendRow(vals); const c1 = sh.getRange(sh.getLastRow(), 1); try { c1.setNumberFormat('@'); } catch (e) {} c1.setValue(mk); }
+    else sh.appendRow(vals);
     return { used: min, limit: Math.round(lim * 60) };
   } finally { lock.releaseLock(); }
 }
@@ -1929,7 +1935,7 @@ function neshPost_(id, key, b) {
       const st = ss.getSheetByName(NESH_SET_TAB) || ss.insertSheet(NESH_SET_TAB);
       const cur = neshSettings_(ss), inp = b.set || {};
       st.clear();
-      { const rg = st.getRange(1, 1, NESH_SET.length + 1, 3); try { rg.setNumberFormat('@'); } catch (e) {} rg.setValues([['מפתח', 'ערך', 'הסבר']].concat(NESH_SET.map(x => [x[0], neshClean_(x[0] in inp ? inp[x[0]] : cur[x[0]], 120), x[2]]))); }
+      { const rg = st.getRange(1, 1, NESH_SET.length + 1, 3); try { rg.setNumberFormat('@'); SpreadsheetApp.flush(); } catch (e) {} rg.setValues([['מפתח', 'ערך', 'הסבר']].concat(NESH_SET.map(x => [x[0], neshClean_(x[0] in inp ? inp[x[0]] : cur[x[0]], 120), x[2]]))); }
       st.getRange(1, 1, 1, 3).setFontWeight('bold');
     } else {
       const sh = ss.getSheetByName(NESH_TAB);
@@ -1944,7 +1950,7 @@ function neshPost_(id, key, b) {
         const rid = at >= 0 ? String(it.id) : Utilities.getUuid().replace(/-/g, '').slice(0, 10);
         const vals = NESH_KEYS.map(k => k === 'id' ? rid : neshClean_(it[k], k === 'note' ? 120 : 80));
         const r = at >= 0 ? at + 2 : last + 1;
-        { const rg = sh.getRange(r, 1, 1, vals.length); try { rg.setNumberFormat('@'); } catch (e) {} rg.setValues([vals]); }
+        { const rg = sh.getRange(r, 1, 1, vals.length); try { rg.setNumberFormat('@'); SpreadsheetApp.flush(); } catch (e) {} rg.setValues([vals]); }
         out.id = rid;
       }
     }
