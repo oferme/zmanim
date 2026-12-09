@@ -1335,7 +1335,7 @@ async function loadHal2(day, k){
     const j = await r.json();
     if(j && j.ok && j.items && j.items.length){ HAL = {day, at: Date.now(), title: j.title || 'הלכה יומית', items: j.items, source: j.source || ''};
       try{ localStorage.setItem(k, JSON.stringify(HAL)); }catch(e){} }
-    else if(!HAL || HAL.day !== day) HAL = {day, at: Date.now(), title: '', items: [], error: (j && j.error) || ''};
+    else if(!HAL || HAL.day !== day) HAL = {day, at: Date.now() - 25 * 60000, title: '', items: [], error: (j && j.error) || ''};   // אין הלכות (שגיאה בספריא) – ניסיון חוזר בעוד כ-5 דקות
   }catch(e){ if(!HAL || HAL.day !== day) HAL = {day, at: Date.now() - 25 * 60000, title: '', items: []}; }   // ניסיון חוזר בעוד כ-5 דקות
 }
 let tickRaf = null, tickX = null, tickLast = 0;
