@@ -1705,10 +1705,10 @@ let swInit = false;
 let YAHR = null;
 async function loadYahr(){
   if(!CFG.yahr || !CFG.hasNesh || SCREEN !== 1 || EMBED || typeof HEB === 'undefined'){ YAHR = null; renderYahr(); return; }
-  if(YAHR && Date.now() - YAHR.at < 30 * 60000) return;
+  if(YAHR && Date.now() - YAHR.at < 5 * 60000) return;   // בדיקה כל 5 דקות (נקרא כל 2 דקות עם ההודעות) – שם חדש מופיע מהר
   try{
     const r = await fetch(`${API}?shul=${encodeURIComponent(SHUL)}&what=neshama&visit=1&dev=${DEVICE.id}&t=${Date.now()}`, {cache: 'no-store'});
-    const j = await r.json(); if(j && j.ok) YAHR = {at: Date.now(), d: j}; else if(!YAHR) YAHR = {at: Date.now() - 20 * 60000, d: null};
+    const j = await r.json(); if(j && j.ok) YAHR = {at: Date.now(), d: j}; else if(!YAHR) YAHR = {at: Date.now() - 3 * 60000, d: null};   // תקלה – ניסיון חוזר בעוד 2 דקות
   }catch(e){}
   renderYahr();
 }
