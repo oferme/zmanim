@@ -53,6 +53,7 @@ main{padding:16px 16px calc(40px + var(--safe-b));display:flex;flex-direction:co
 .rule .top{display:flex;align-items:center;gap:10px}
 .rule .top b{flex:1;font-weight:700}
 .del{background:none;border:0;color:var(--danger);font-size:14px;cursor:pointer;padding:6px}
+.clrd{margin-top:8px;padding:7px 12px;border-radius:10px;border:1px solid rgba(255,143,122,.5);background:transparent;color:var(--danger);font-size:14px;cursor:pointer}.clrd[hidden]{display:none}
 .add{width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1px dashed var(--gold);background:rgba(226,184,87,.08);color:var(--gold2);font-weight:700;cursor:pointer}
 .save{width:100%;padding:14px;border:0;border-radius:14px;font-weight:800;font-size:17px;background:linear-gradient(180deg,#f0cf7a,#d9a93f);color:#1a1405;cursor:pointer}
 .save:disabled{opacity:.5}
@@ -127,10 +128,12 @@ function drawRules(){
     el.innerHTML = `<div class="top"><b>חלון ${i + 1}: מסך תמונה</b><label class="sw"><input type="checkbox" class="on"${r.on !== false ? ' checked' : ''}><span></span></label><button type="button" class="del">מחיקה</button></div>
       <div class="two"><div><label class="cap">משעה</label><input type="time" class="field from" value="${esc(r.from)}"></div><div><label class="cap">עד שעה</label><input type="time" class="field to" value="${esc(r.to)}"></div></div>
       <label class="cap">ימים (בלי בחירה = כל יום)</label><div class="seg days">${DAYS.map((d, k) => `<button type="button" data-k="${k}" class="${(r.days || []).includes(k) ? 'on' : ''}">${d}</button>`).join('')}</div>
-      <div class="two"><div><label class="cap">מתאריך (לא חובה)</label><input type="date" class="field d1" value="${esc(r.d1)}"></div><div><label class="cap">עד תאריך (לא חובה)</label><input type="date" class="field d2" value="${esc(r.d2)}"></div></div>`;
+      <div class="two"><div><label class="cap">מתאריך (לא חובה)</label><input type="date" class="field d1" value="${esc(r.d1)}"></div><div><label class="cap">עד תאריך (לא חובה)</label><input type="date" class="field d2" value="${esc(r.d2)}"></div></div>
+      <button type="button" class="clrd"${r.d1 || r.d2 ? '' : ' hidden'}>✕ מחיקת התאריכים (רק לפי ימים)</button>`;
     el.querySelector('.on').onchange = e => { r.on = e.target.checked; changed(); };
     el.querySelector('.del').onclick = () => { SC.rules.splice(i, 1); drawRules(); changed(); };
-    ['from', 'to', 'd1', 'd2'].forEach(k => el.querySelector('.' + k).addEventListener('change', e => { r[k] = e.target.value; changed(); }));
+    ['from', 'to', 'd1', 'd2'].forEach(k => el.querySelector('.' + k).addEventListener('change', e => { r[k] = e.target.value; el.querySelector('.clrd').hidden = !(r.d1 || r.d2); changed(); }));
+    el.querySelector('.clrd').onclick = () => { r.d1 = ''; r.d2 = ''; el.querySelector('.d1').value = ''; el.querySelector('.d2').value = ''; el.querySelector('.clrd').hidden = true; changed(); };
     el.querySelectorAll('.days button').forEach(b => b.onclick = () => {
       const k = +b.dataset.k; r.days = r.days || [];
       r.days = r.days.includes(k) ? r.days.filter(x => x !== k) : r.days.concat(k).sort();
