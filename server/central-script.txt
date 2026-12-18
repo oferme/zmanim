@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 51;
+const SERVER_BUILD = 52;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -1073,7 +1073,7 @@ function zoomLines_(s, shulName) {   // שורה לכל שיעור ויום: zoo
   return L.join('\n');
 }
 const SLOT_NAMES = { daf: 'דף יומי', msgs: 'הודעות', zmanim: 'זמני היום', prayers: 'זמני תפילות', learn: 'לימוד יומי', tefila: 'היום בתפילה' };
-const LEARN_KEYS = ['daf', 'yyomi', 'myomi', 'dr1', 'dr3', 'dsm', 'nyomi', 'dty', 'dps', 'dksa', 'ahsy', 'dcc', 'dshl', 'dw', 'dpa'];
+const LEARN_KEYS = ['daf', 'chumash', 'yyomi', 'myomi', 'dr1', 'dr3', 'dsm', 'nyomi', 'dty', 'dps', 'dksa', 'ahsy', 'dcc', 'dshl', 'dw', 'dpa'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // נוסח מעמודת "נוסח" בגיליון: אשכנז / ספרד / עדות המזרח. אם ההגדרה עוד לא נקבעה באפליקציה – ממנה ברירת המחדל
 const nusachOf_ = v => /אשכנז/.test(v) ? 'ashk' : /ספרד|עדות|ספרדי|מזרח/.test(v) ? 'seph' : '';
@@ -1168,7 +1168,8 @@ function settingsLines_(s, scr) {
   if (learn.length) L.push('! לימוד יומי: ' + learn.join(', '));
   L.push('! תחנון: ' + (s.tachanun === false ? 'לא' : 'כן'));
   L.push('! תחנון במנחה שלפני: ' + (s.tachEve === false ? 'כן' : 'לא'));   // מנחה בערב יום שאין בו תחנון (ערב חנוכה, ערב פורים…) – ברירת מחדל: אין תחנון
-  L.push('! תחנון במנחה ערב ראש חודש: ' + (s.tachErc ? 'לא' : 'כן'));   // מחלוקת – ברירת מחדל: אומרים
+  L.push('! תחנון במנחה ערב ראש חודש: ' + (s.tachErc ? 'לא' : 'כן'));
+  if (s.minhag === 'chabad') L.push('! מנהג: חב"ד');   // מחלוקת – ברירת מחדל: אומרים
   L.push('! תזכורת נוסח: ' + (s.remind === 0 ? 'תמיד' : (s.remind || 30)));
   if (s.omerB) L.push('! ספירת העומר: בעומר');
   if (s.haftara && s.nusach) L.push('! הפטרה: ' + (s.nusach === 'seph' ? 'ספרד' : 'אשכנז') + (s.haftFrom === 'day' ? ', רק בשבת' : ''));
@@ -1573,7 +1574,7 @@ function saveSettings(id, key, s) {
     liveType: liveType_(s), liveObs: s.liveObs !== false,
     haftara: !!s.haftara, haftFrom: s.haftFrom === 'day' ? 'day' : 'erev', nusach: ['ashk', 'seph'].includes(s.nusach) ? s.nusach : '',
     mazalTitle: String(s.mazalTitle || '').replace(/[\r\n]/g, ' ').trim().slice(0, 40),
-    learn: (s.learn || []).filter(k => LEARN_KEYS.includes(k)), tachanun: s.tachanun !== false, tachEve: s.tachEve !== false, tachErc: !!s.tachErc, remind: [0, 14, 30].includes(+s.remind) && s.remind !== '' && s.remind !== undefined ? +s.remind : 30, omerB: !!s.omerB,
+    learn: (s.learn || []).filter(k => LEARN_KEYS.includes(k)), tachanun: s.tachanun !== false, tachEve: s.tachEve !== false, tachErc: !!s.tachErc, minhag: s.minhag === 'chabad' ? 'chabad' : '', remind: [0, 14, 30].includes(+s.remind) && s.remind !== '' && s.remind !== undefined ? +s.remind : 30, omerB: !!s.omerB,
     mazal: (s.mazal || []).slice(0, 40).filter(z => String(z.text || '').trim() && DATE_RE.test(z.from))
       .map(z => ({ scr: scr_(z.scr), title: String(z.title || '').replace(/[\r\n\[\]:]+/g, ' ').trim().slice(0, 40), text: String(z.text).replace(/[\r\n]+/g, ' ').trim().slice(0, 150), from: z.from, to: DATE_RE.test(z.to) && z.to >= z.from ? z.to : z.from })),
     zoomLink: LIVE_RE[liveType_(s)].test(String(s.zoomLink || '').trim()) ? String(s.zoomLink).trim().slice(0, 300) : '',

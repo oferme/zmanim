@@ -470,6 +470,7 @@ function parseSettings(text){
     else if(/^תמונה$/.test(k)){ try{ c.pic = JSON.parse(v); }catch(e){} }
     else if(/^טבלת פרשות/.test(k)){ try{ c.ptable = JSON.parse(v); }catch(e){} }   // זמני שבת לפי פרשה: {cols:[{label,day}], rows:[{k,v:[]}]}
     else if(/^פס הלכות/.test(k)) c.hal = {speed: /איטי/.test(v) ? 'slow' : /מהיר/.test(v) ? 'fast' : 'normal'};   // פס הלכות נע (מסך תמונה)   // מסך תמונה: מסגרת, קוביות ותוכן המרכז
+    else if(/^מנהג/.test(k)) c.chabad = /חב/.test(v);
     else if(/לימוד יומי/.test(k)) c.learn = v.split(/[,\s]+/).filter(x => LEARN_DEF[x]);
     else if(/^תחנון במנחה שלפני/.test(k)) c.tachEve = /לא/.test(v);   // לא אומרים במנחה שלפני יום בלי תחנון
     else if(/^תחנון במנחה ערב ראש חודש/.test(k)) c.tachErc = /לא/.test(v);
@@ -600,6 +601,7 @@ let data = null, loadedFor = null;
 // מפתח: [פרמטר ב-Hebcal, קטגוריה בתשובה, שם במסך]. "daf" – מחושב במסך עצמו
 const LEARN_DEF = {
   daf:   [null, null, 'הדף היומי'],
+  chumash: [null, null, 'חומש עם רש״י'],   // חת״ת – מחושב במסך: פרשת השבוע, עלייה לפי היום בשבוע
   yyomi: ['yyomi', 'yerushalmi', 'ירושלמי יומי'],
   myomi: ['myomi', 'mishnayomi', 'משנה יומית'],
   dr1:   [null, 'dailyRambam1', 'רמב״ם – פרק ליום'],   // מחושב במסך עצמו (ראו rambamDay)
@@ -675,9 +677,17 @@ function rambamDay(T, iso, three){
 function rambamText(iso, three){
   return rambamDay(RAMBAM1, iso, three).map(r => r.name + ' פרק ' + (typeof r.perek === 'number' ? hebNum(r.perek) : heNums(r.perek).replace(/-/g, '\u2011'))).join(', ');
 }
+// חומש של חת״ת: פרשת השבת הקרובה – ראשון ביום א׳ … שביעי בשבת
+function chumashText(){
+  if(!data || !data.cal) return '';
+  const p = (data.cal.items || []).find(i => i.category === 'parashat' && i.date.slice(0,10) === data.sat);
+  if(!p) return '';
+  const i = DOW_EN.indexOf(nowParts().dow) + 1;
+  return String(p.hebrew || '').replace(/[\u0591-\u05C7]/g, '') + ' – ' + ORD_HE[i];
+}
 function learnList(){
   const today = nowParts().date;
-  return (CFG.learn || []).map(k => [LEARN_DEF[k][2], k === 'daf' ? DAF : k === 'dr1' ? rambamText(today, false) : k === 'dr3' ? rambamText(today, true) : LEARN[k]]).filter(x => x[1]);
+  return (CFG.learn || []).map(k => [LEARN_DEF[k][2], k === 'chumash' ? chumashText() : k === 'daf' ? DAF : k === 'dr1' ? rambamText(today, false) : k === 'dr3' ? rambamText(today, true) : LEARN[k]]).filter(x => x[1]);
 }
 
 async function load(){
@@ -828,7 +838,7 @@ function render(){
   if(chanT && !candles && !hav && n.dow !== 'Sat'){ const ct = CFG.chanSunset ? sunsetJ : (Z.tzeit7083deg || sunsetJ); if(ct) cards.push(['נרות חנוכה – נר ' + ORD_HE[chanT], ct, true]); }
   if(hav){
     cards.push([isSat ? 'צאת השבת' : 'צאת החג', hav.date, true]); BASE.havdalah = hav.date;
-    cards.push([isSat ? 'צאת השבת לר״ת' : 'צאת החג לר״ת', Z.tzeit72min, true]);
+    if(!CFG.chabad) cards.push([isSat ? 'צאת השבת לר״ת' : 'צאת החג לר״ת', Z.tzeit72min, true]);
   }
   cards.sort((a,b) => key(a[1]).localeCompare(key(b[1])));
   ZCARDS = cards; IS_SAT = isSat; IS_FRI = n.dow === 'Fri';
@@ -863,10 +873,20 @@ function render(){
   else if(chanD === 8) ch = 'זאת חנוכה';
   else if(chanD) ch = 'חנוכה · ' + (pastNoon && chanT ? tonight() : 'נר ' + ORD_HE[chanD]);
   else if(chanT) ch = 'ערב חנוכה · ' + tonight();
+  if(!ch && CFG.chabad) ch = chabadDay(afterSunset ? data.h2 : data.h1);
   $('chan').textContent = ch; $('chan').hidden = !ch;
   picHeader();
 }
 
+// ---- חב״ד: ימי חג והילולא (שורה מתחת לפרשה) ----
+const CHABAD_DAYS = {
+  'Cheshvan-20': 'כ׳ חשוון · יום הולדת אדמו״ר הרש״ב', 'Kislev-9': 'ט׳ כסלו · יום הולדת והילולא של אדמו״ר האמצעי', 'Kislev-10': 'י׳ כסלו · חג הגאולה של אדמו״ר האמצעי',
+  'Kislev-19': 'י״ט כסלו · חג הגאולה · ראש השנה לחסידות', 'Tevet-24': 'כ״ד טבת · יום ההילולא של אדמו״ר הזקן', "Sh'vat-10": 'יו״ד שבט · יום ההילולא של אדמו״ר הריי״צ',
+  "Sh'vat-22": 'כ״ב שבט · יום ההילולא של הרבנית חיה מושקא', 'Nisan-2': 'ב׳ ניסן · יום ההילולא של אדמו״ר הרש״ב', 'Nisan-11': 'י״א ניסן · יום הולדת הרבי',
+  'Nisan-13': 'י״ג ניסן · יום ההילולא של הצמח צדק', 'Tamuz-3': 'ג׳ תמוז · יום ההילולא של הרבי', 'Tamuz-12': 'י״ב תמוז · חג הגאולה', 'Tamuz-13': 'י״ג תמוז · חג הגאולה',
+  'Elul-18': 'ח״י אלול · יום הולדת הבעש״ט ואדמו״ר הזקן'
+};
+const chabadDay = H => (H && H.hm && CHABAD_DAYS[H.hm + '-' + H.hd]) || '';
 // ---- חנוכה: מספר היום (1–8) לפי תאריך עברי {hd, hm, hy}, אחרת 0 ----
 const ORD_HE = ['', 'ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי', 'שמיני'];
 function chanDay(H){
@@ -1066,6 +1086,8 @@ function tefilaToday(H, base, dow0){
       if(eve) out.push(['תחנון', 'במנחה אין אומרים תחנון']);
     }
   }
+  // חב״ד – שבת מברכים: אמירת כל התהילים לפני שחרית (לא בשבת שלפני ראש השנה)
+  if(CFG.chabad && dow0 === 6 && !AFTERNOON && !AFTER && d >= 23 && m !== 'Elul') out.push(['שבת מברכים', 'אמירת כל ספר התהילים לפני שחרית']);
   // ספירת העומר: עד חצות – הספירה של היום; מחצות עד השקיעה – של הערב; מהשקיעה – החדשה
   if(AFTERNOON && data.h2){ const om2 = omerText(data.h2); if(om2) out.push(['ספירת העומר – הערב', om2]); }
   else { const om = omerText(H); if(om) out.push(['ספירת העומר', om]); }
@@ -1076,7 +1098,8 @@ function noTachDay(H){
   const m = H.hm, d = H.hd, adar = m === 'Adar' || m === 'Adar II';
   const kl = monthLen(H.hy, 'Kislev'), chan = (m === 'Kislev' && d >= 25) || (m === 'Tevet' && d <= (kl === 30 ? 2 : 3));
   return d === 30 || d === 1 || m === 'Nisan' || chan || (m === 'Iyyar' && (d === 14 || d === 18)) || (m === 'Sivan' && d <= 12) || (m === 'Av' && (d === 9 || d === 15))
-    || (m === 'Elul' && d === 29) || (m === 'Tishrei' && d >= 9) || (m === "Sh'vat" && d === 15) || ((adar || m === 'Adar I') && (d === 14 || d === 15));
+    || (m === 'Elul' && d === 29) || (m === 'Tishrei' && d >= 9) || (m === "Sh'vat" && d === 15) || ((adar || m === 'Adar I') && (d === 14 || d === 15))
+    || (CFG.chabad && ((m === 'Kislev' && (d === 10 || d === 19)) || (m === 'Tamuz' && (d === 12 || d === 13))));   // חב״ד: ימי גאולה
 }
 function isYomTov(H){
   const m = H.hm, d = H.hd, IL = CFG.israel !== false;
@@ -1437,7 +1460,7 @@ function shabbatCenter(c){
   // צאת השבת / לר"ת – רק כשאין כבר תפילה של בית הכנסת באותה שעה (למשל "ערבית מוצ״ש" בצאת השבת)
   const taken = k => sh.some(x => x[0] === k);
   if(hav && !taken(tm(hav.date).padStart(5,'0'))) sh.push([tm(hav.date).padStart(5,'0'), `<div class="prow hl"><span>צאת השבת</span><b>${show(hav.date)}</b></div>`]);
-  if(zs.tzeit72min && !taken(tm(zs.tzeit72min).padStart(5,'0'))) sh.push([tm(zs.tzeit72min).padStart(5,'0'), `<div class="prow"><span>צאת השבת לר״ת</span><b>${show(zs.tzeit72min)}</b></div>`]);
+  if(zs.tzeit72min && !CFG.chabad && !taken(tm(zs.tzeit72min).padStart(5,'0'))) sh.push([tm(zs.tzeit72min).padStart(5,'0'), `<div class="prow"><span>צאת השבת לר״ת</span><b>${show(zs.tzeit72min)}</b></div>`]);
   if(!fr.length && !sh.length) return null;
   const col = (t, a) => `<div><h4>${t}</h4>${a.sort((x, y) => x[0].localeCompare(y[0])).map(x => x[1]).join('')}</div>`;
   const ttl = c.title || ('זמני השבת' + (PARASHA ? ' · ' + PARASHA : ''));

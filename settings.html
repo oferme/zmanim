@@ -268,6 +268,9 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
     <div class="card">
       <h2>היום בתפילה</h2>
       <p class="hint" style="margin-bottom:10px">משיב הרוח / מוריד הטל, ותן טל ומטר / ותן ברכה, יעלה ויבוא, על הניסים, עננו, הלל, וספירת העומר – מתעדכן לבד לפי התאריך. כדי שיופיע בוחרים "היום בתפילה" באחת המשבצות.</p>
+      <label class="cap">מנהג בית הכנסת</label>
+      <div class="seg" id="minhag" data-vals="reg,chabad" data-labels="רגיל,חב״ד"></div>
+      <p class="hint" id="minhagHint" style="margin:6px 0 12px">חב״ד: ימי חג והילולא מתחת לפרשה, בלי תחנון בי׳ וי״ט כסלו וי״ב–י״ג תמוז, אמירת תהילים בשבת מברכים, בלי זמני רבינו תם, וחת״ת בלימוד היומי.</p>
       <div class="row"><div class="lbl"><b>להציג "אין אומרים תחנון"</b><small>לפי המנהג הרווח</small></div><label class="sw"><input type="checkbox" id="tachanun"><span></span></label></div>
       <div class="row" style="margin-top:10px"><div class="lbl"><b>אין תחנון במנחה שלפני יום בלי תחנון</b><small>מנחה של ערב חנוכה, ערב פורים, ערב ל״ג בעומר, ערב ט״ו בשבט, ערב חג ועוד</small></div><label class="sw"><input type="checkbox" id="tachEve"><span></span></label></div>
       <div class="row" style="margin-top:10px"><div class="lbl"><b>אין תחנון במנחה של ערב ראש חודש</b><small>תלוי במנהג בית הכנסת</small></div><label class="sw"><input type="checkbox" id="tachErc"><span></span></label></div>
@@ -647,7 +650,7 @@ const LIVE_TXT = {
 const LATEST_TXT = ['קישור לערוץ או לרשימת השמעה', 'https://www.youtube.com/@...', 'מדביקים את הקישור לערוץ (youtube.com/@שם הערוץ) או לרשימת ההשמעה של השיעורים. בזמן השיעור יוצג הסרטון האחרון שעלה. אם הערוץ מעלה גם דברים אחרים – כדאי למלא מילה שמופיעה בשם של כל שיעור.'];
 function syncLive(){ $('zoomOnly').hidden = !S.zoom.some(z => z.type !== 'youtube'); }
 // ---------- לימוד יומי ----------
-const LEARN = [['daf','הדף היומי'],['yyomi','ירושלמי יומי'],['myomi','משנה יומית'],['dr1','רמב״ם – פרק ליום'],['dr3','רמב״ם – 3 פרקים'],['dsm','ספר המצוות'],
+const LEARN = [['daf','הדף היומי'],['chumash','חומש עם רש״י (חת״ת)'],['yyomi','ירושלמי יומי'],['myomi','משנה יומית'],['dr1','רמב״ם – פרק ליום'],['dr3','רמב״ם – 3 פרקים'],['dsm','ספר המצוות'],
   ['nyomi','נ״ך יומי'],['dty','תנ״ך יומי'],['dps','תהילים יומי'],['dksa','קיצור שולחן ערוך'],['ahsy','ערוך השולחן'],['dcc','חפץ חיים'],['dshl','שמירת הלשון'],['dw','דף שבועי'],['dpa','פרקי אבות (בשבתות הקיץ)']];
 function learnPicker(){
   const el = $('learn');
@@ -1101,6 +1104,16 @@ function bind(){
   $('hallList').addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (!b) return; const h = S.halls[+b.dataset.i];
     S.halls = S.halls.filter((x, i) => i !== +b.dataset.i); (S.prayers || []).forEach(p => { p.halls = (p.halls || []).map(x => x === h ? '' : x); });
     hallChips(); HALL_DRAW.forEach(f => f()); changed(); });
+  segment($('minhag'), S.minhag === 'chabad' ? 'chabad' : 'reg', v => {
+    S.minhag = v === 'chabad' ? 'chabad' : '';
+    if (S.minhag) {   // חת״ת + רמב״ם
+      const add = ['chumash', 'dps', 'dr3'], cur = S.learn || [];
+      S.learn = LEARN.map(x => x[0]).filter(k => cur.includes(k) || add.includes(k));
+      $('learn').querySelectorAll('button').forEach(b => { const on = S.learn.includes(b.dataset.v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+      learnScr();
+    }
+    changed();
+  });
   $('tachanun').checked = S.tachanun !== false;
   $('tachanun').addEventListener('change', e => { S.tachanun = e.target.checked; changed(); });
   $('tachEve').checked = S.tachEve !== false; $('tachEve').addEventListener('change', e => { S.tachEve = e.target.checked; changed(); });
