@@ -1206,7 +1206,7 @@ let DAF = '', ZCARDS = [], BASE = {}, IS_SAT = false, IS_FRI = false, TEF = [], 
 const toMin = v => { if(!v) return null; const x = (v.length > 8 ? v.slice(11,19) : v).split(':').map(Number); return x[0]*60 + x[1] + (x[2]||0)/60; };
 const fromMin = m => { m = Math.floor(((m % 1440) + 1440) % 1440); return pad(Math.floor(m/60)) + ':' + pad(m % 60); };
 const BASES = [['רבינו תם','rt'],['ברבינו תם','rt'],['ר"ת','rt'],['ר״ת','rt'],['לר"ת','rt'],['לר״ת','rt'],['צאת ר"ת','rt'],['צאת ר״ת','rt'],['צאת השבת לר"ת','rt'],['צאת השבת לר״ת','rt'],['הדלקת נרות','candles'],['הדלקה','candles'],['צאת השבת','havdalah'],['צאת שבת','havdalah'],['צאת','havdalah'],['השקיעה','sunset'],['שקיעה','sunset'],['הנץ','netz'],['נץ','netz'],['חצות','chatzot']];
-function baseMin(name, B){ name = name.trim(); for(const [w,k] of BASES) if(name.startsWith(w)) return toMin((B || BASE)[k]); return null; }
+function baseMin(name, B){ name = name.trim(); for(const [w,k] of BASES) if(name.startsWith(w)) return toMin((B || BASE)[k]); if(/^[בלכ](?=[א-ת])/.test(name)) return baseMin(name.slice(1), B); return null; }   // גם "בהדלקת נרות", "בשקיעה", "בצאת השבת"
 // זמן תפילה: "6:30" או "15 דקות לפני השקיעה" או "שקיעה-15"
 function prayerTime(tok, B){
   tok = tok.trim(); let m;
