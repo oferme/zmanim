@@ -820,6 +820,8 @@ function render(){
     cards.push(['הדלקת נרות', c, true]); BASE.candles = c;
   } else if(sunsetJ){   // ביום רגיל: "זמן הדלקה" מחושב (לא מוצג) – כדי שתפילה שמוגדרת לפי הדלקת נרות תופיע גם בבדיקה ביום חול
     const sm = toMin(sunsetJ); if(sm !== null) BASE.candles = fromMin(sm - (+CFG.candleMin || 40));
+    const fsun = isSat && data.zfri && data.zfri.times && data.zfri.times.sunset;   // בשבת: "הדלקת נרות" = ההדלקה של אתמול (יום שישי)
+    if(fsun) BASE.candles = fromMin(toMin(fsun) - (+CFG.candleMin || 40));
   }
   // חנוכה: נר הערב (הלילה שמתחיל היום) – כרטיס זמן הדלקה בימי חול (בשישי – לפני נרות שבת, במוצ"ש – אחרי צאת השבת)
   const chanT = chanDay(data.h2), chanD = chanDay(data.h1);
