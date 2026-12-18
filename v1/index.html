@@ -257,7 +257,7 @@ body.th-pic .pstage{display:block}
 .pdays .mn{font-size:calc(var(--u)*1.2);color:var(--pg2)}
 .pdays .d{flex:0 0 auto;min-width:calc(var(--u)*2.2);padding:calc(var(--u)*.15) 0;font-size:calc(var(--u)*.95);border-radius:0;background:rgba(255,255,255,.6);border-color:rgba(168,118,28,.2);color:var(--pm);font-family:'Heebo',sans-serif;font-weight:600}
 .pdays .d.sh{border-color:var(--pg);color:var(--pg2);background:rgba(255,255,255,.6)}
-.pdays .d.today{background:var(--pg2);color:#fff;border-color:var(--pg2);transform:none;box-shadow:none;font-size:calc(var(--u)*.95)}
+.pdays .d.today{background:var(--pg2);color:#fff;border-color:var(--pg2);transform:none;box-shadow:none;flex-grow:0;font-size:calc(var(--u)*.95)}
 .nodays .pdays{display:none}
 .pmev{text-align:center;font-size:calc(var(--u)*1);color:var(--pm);font-weight:600;margin-top:calc(var(--u)*-.4)}
 .pmev:empty{display:none}
@@ -1434,8 +1434,10 @@ function shabbatCenter(c){
   const fr = rowsFor('שישי'), sh = rowsFor('שבת');
   if(candles) fr.push([candles.padStart(5,'0'), `<div class="prow hl"><span>הדלקת נרות</span><b>${show(candles)}</b></div>`]);
   if(zs.sofZmanShma) sh.push([tm(zs.sofZmanShma).padStart(5,'0'), `<div class="prow"><span>סוף זמן ק״ש</span><b>${show(zs.sofZmanShma)}</b></div>`]);
-  if(hav) sh.push([tm(hav.date).padStart(5,'0'), `<div class="prow hl"><span>צאת השבת</span><b>${show(hav.date)}</b></div>`]);
-  if(zs.tzeit72min) sh.push([tm(zs.tzeit72min).padStart(5,'0'), `<div class="prow"><span>צאת השבת לר״ת</span><b>${show(zs.tzeit72min)}</b></div>`]);
+  // צאת השבת / לר"ת – רק כשאין כבר תפילה של בית הכנסת באותה שעה (למשל "ערבית מוצ״ש" בצאת השבת)
+  const taken = k => sh.some(x => x[0] === k);
+  if(hav && !taken(tm(hav.date).padStart(5,'0'))) sh.push([tm(hav.date).padStart(5,'0'), `<div class="prow hl"><span>צאת השבת</span><b>${show(hav.date)}</b></div>`]);
+  if(zs.tzeit72min && !taken(tm(zs.tzeit72min).padStart(5,'0'))) sh.push([tm(zs.tzeit72min).padStart(5,'0'), `<div class="prow"><span>צאת השבת לר״ת</span><b>${show(zs.tzeit72min)}</b></div>`]);
   if(!fr.length && !sh.length) return null;
   const col = (t, a) => `<div><h4>${t}</h4>${a.sort((x, y) => x[0].localeCompare(y[0])).map(x => x[1]).join('')}</div>`;
   const ttl = c.title || ('זמני השבת' + (PARASHA ? ' · ' + PARASHA : ''));
