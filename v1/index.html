@@ -1069,11 +1069,16 @@ function tefilaToday(H, base, dow0){
   if(chanuka) out.push(['בתפילה ובברכת המזון', 'על הניסים (חנוכה)']);
   if(purim) out.push(['בתפילה ובברכת המזון', 'על הניסים (פורים)']);
   // תענית ציבור
-  const fast = items.find(i => (i.subcat === 'fast' || /Tzom|Ta'anit Esther|Asara|Tish'a/i.test(i.title)) && !/Kippur|Bechorot/i.test(i.title));
+  const fast = items.find(i => i.category !== 'zmanim' && (i.subcat === 'fast' || /Tzom|Ta'anit Esther|Asara|Tish'a/i.test(i.title)) && !/Kippur|Bechorot|בכורות|כיפור/i.test(i.title + (i.hebrew || '')));
   if(fast){   // צום קל – מעלות השחר עד השקיעה; תשעה באב – כבר מהערב. "נחם" – במנחה (מחצות)
-    const av = /Tish'a/i.test(fast.title);
+    const av = /Tish'a|באב/i.test(fast.title + (fast.hebrew || '')), seph = CFG.haftara === 'seph';
     if(av) out.push(['תענית ציבור', 'עננו' + (AFTERNOON ? ' · במנחה: נחם' : '')]);
-    else if(DAYTIME) out.push(['תענית ציבור', 'עננו']);
+    else if(DAYTIME){
+      out.push(['תענית ציבור', 'עננו']);
+      // שחרית: סליחות, אבינו מלכנו, קריאת "ויחל". מנחה (מחצות): "ויחל" + הפטרת "דרשו" (אשכנז), אבינו מלכנו. עדות המזרח – בלי אבינו מלכנו והפטרה
+      if(!AFTERNOON) out.push(['בשחרית', 'סליחות' + (seph ? '' : ' · אבינו מלכנו') + ' · קריאת התורה: ויחל']);
+      else out.push(['במנחה', 'קריאת התורה: ויחל' + (seph ? '' : ' · הפטרת דרשו · אבינו מלכנו')]);
+    }
   }
   // הלל
   let hallel = '';
