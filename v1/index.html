@@ -840,6 +840,25 @@ function render(){
     cards.push([isSat ? 'צאת השבת' : 'צאת החג', hav.date, true]); BASE.havdalah = hav.date;
     if(!CFG.chabad) cards.push([isSat ? 'צאת השבת לר״ת' : 'צאת החג לר״ת', Z.tzeit72min, true]);
   }
+  // תענית ציבור: כרטיסי תחילת הצום וסוף הצום (לפי Hebcal, אחרת עלות השחר / צאת הכוכבים) + שורה מתחת לפרשה
+  const isFast = i => i.category !== 'zmanim' && (i.subcat === 'fast' || /Tzom|Asara|Ta'anit Esther|Tish'a/i.test(i.title)) && !/Kippur|Bechorot/i.test(i.title);
+  const fastToday = items.find(i => i.date.slice(0,10) === data.today && isFast(i));
+  const fastTom = items.find(i => i.date.slice(0,10) === addDays(data.today, 1) && isFast(i));
+  const fastZ = (re, day) => items.find(i => i.category === 'zmanim' && i.date.slice(0,10) === day && re.test(strip(i.hebrew || '') + ' ' + i.title));   // "תחילת הצום" / "סיום הצום" של Hebcal
+  let fastLine = '';
+  const hm5 = x => t(x).slice(0,5).replace(/^0/, ''), fname = i => { const h = strip(i.hebrew || i.title); return /^(צום|תענית|תשעה)/.test(h) ? h : 'צום ' + h; };
+  if(fastToday){
+    const av = /Tish'a|באב/i.test(fastToday.title + (fastToday.hebrew || ''));
+    const fb = fastZ(/תחילת|begins/i, data.today), fe = fastZ(/סיום|ends/i, data.today);
+    const st = fb ? fb.date : Z.alotHaShachar, en = fe ? fe.date : Z.tzeit7083deg;
+    if(st && !av) cards.push(['תחילת הצום', st, true]);
+    if(en) cards.push(['סוף הצום', en, true]);
+    if(!afterSunset) fastLine = fname(fastToday) + (en ? ' · סוף הצום ' + hm5(en) : '');
+  }
+  if(fastTom && (afterSunset || (Z.chatzot && `${n.h}:${n.m}` >= t(Z.chatzot)))){
+    const fb = fastZ(/תחילת|begins/i, /Tish'a|באב/i.test(fastTom.title + (fastTom.hebrew || '')) ? data.today : addDays(data.today, 1));
+    fastLine = 'מחר ' + fname(fastTom) + (fb ? ' · תחילת הצום ' + hm5(fb.date) : '');
+  }
   cards.sort((a,b) => key(a[1]).localeCompare(key(b[1])));
   ZCARDS = cards; IS_SAT = isSat; IS_FRI = n.dow === 'Fri';
   // רשימה מלאה של זמני היום – למסך תמונה
@@ -873,6 +892,7 @@ function render(){
   else if(chanD === 8) ch = 'זאת חנוכה';
   else if(chanD) ch = 'חנוכה · ' + (pastNoon && chanT ? tonight() : 'נר ' + ORD_HE[chanD]);
   else if(chanT) ch = 'ערב חנוכה · ' + tonight();
+  if(!ch && fastLine) ch = fastLine;
   if(!ch && CFG.chabad) ch = chabadDay(afterSunset ? data.h2 : data.h1);
   $('chan').textContent = ch; $('chan').hidden = !ch;
   picHeader();
