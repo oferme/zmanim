@@ -212,6 +212,9 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
       <div class="seg" id="candle" data-vals="18,20,22,24,30,40"></div>
       <label class="cap">צאת שבת</label>
       <div class="seg" id="havdalah" data-vals=",30,40,45,50,72" data-labels="צאת הכוכבים,30 ד׳,40 ד׳,45 ד׳,50 ד׳,72 ד׳"></div>
+      <label class="cap" style="margin-top:10px">סוף צום (תעניות ציבור)</label>
+      <div class="seg" id="fastMin" data-vals="20,13,18,25,30,0,-1" data-labels="20 ד׳ אחרי השקיעה,13 ד׳,18 ד׳,25 ד׳,30 ד׳,צאת הכוכבים,Hebcal"></div>
+      <p class="hint" style="margin-top:4px">ברוב הלוחות בארץ – 20 דקות אחרי השקיעה. Hebcal = 13.5 דקות זמניות.</p>
       <label class="cap" style="margin-top:10px">נץ החמה</label>
       <div class="seg" id="netzSrc" data-vals="sea,elev,tab" data-labels="במישור,לפי גובה המקום,טבלה שלנו"></div>
       <div id="netzTabBox" hidden style="margin-top:8px">
@@ -1017,6 +1020,7 @@ function bind(){
   $('tz').addEventListener('change', e => { S.tz = e.target.value; changed(); });
   $('israel').addEventListener('change', e => { S.israel = e.target.checked; changed(); });
 
+  segment($('fastMin'), S.fastMin === 0 ? '0' : String(S.fastMin || 20), v => { S.fastMin = +v; changed(); });
   const segCandle = () => segment($('candle'), S.candle || 20, v => { S.candle = +v; changed(); });
   segCandle();
   segment($('havdalah'), S.havdalah || '', v => { S.havdalah = v ? +v : ''; changed(); });

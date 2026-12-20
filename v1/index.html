@@ -507,6 +507,7 @@ function parseSettings(text){
     else if(/אזור זמן/.test(k)) c.tz = v;
     else if(/^גובה/.test(k)) c.elev = (v.match(/\d+/)||[])[0];
     else if(/שקיעה לפי גובה/.test(k)) c.useElev = !/^(לא|no|0)/i.test(v);
+    else if(/^סוף צום/.test(k)) c.fastMin = /hebcal/i.test(v) ? -1 : /צאת/.test(v) ? 0 : +((v.match(/\d+/)||[])[0] || 20);
     else if(/הדלקת נרות/.test(k)) c.candleMin = (v.match(/\d+/)||[])[0];
     else if(/צאת שבת/.test(k)) c.havdalahMin = (v.match(/\d+/)||[])[0];
     else if(/^ישראל/.test(k)) c.israel = !/^(לא|no|0)/i.test(v);
@@ -850,7 +851,8 @@ function render(){
   if(fastToday){
     const av = /Tish'a|באב/i.test(fastToday.title + (fastToday.hebrew || ''));
     const fb = fastZ(/תחילת|begins/i, data.today), fe = fastZ(/סיום|ends/i, data.today);
-    const st = fb ? fb.date : Z.alotHaShachar, en = fe ? fe.date : Z.tzeit7083deg;
+    const fm = CFG.fastMin === undefined ? 20 : CFG.fastMin;   // סוף הצום: X דקות אחרי השקיעה (ברירת מחדל 20, כמו רוב הלוחות). 0 = צאת הכוכבים
+    const st = fb ? fb.date : Z.alotHaShachar, en = fm === -1 ? (fe ? fe.date : Z.tzeit7083deg) : fm && sunsetJ ? fromMin(toMin(sunsetJ) + fm) : (Z.tzeit7083deg || (fe && fe.date));   // -1 = לפי Hebcal
     if(st && !av) cards.push(['תחילת הצום', st, true]);
     if(en) cards.push(['סוף הצום', en, true]);
     if(!afterSunset) fastLine = fname(fastToday) + (en ? ' · סוף הצום ' + hm5(en) : '');
