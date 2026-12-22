@@ -101,6 +101,12 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .add{width:100%;padding:14px;border-radius:14px;border:1.5px dashed var(--gold);background:none;color:var(--gold2);font-weight:700;cursor:pointer}
 .hint{font-size:13px;color:var(--muted);line-height:1.6;margin:0}
 .hint b{color:var(--text)}
+.visstep{background:var(--surface2);border-radius:14px;padding:12px;margin-top:10px}
+.visstep > b{color:var(--gold2)}
+.visstep .hint{margin:6px 0 8px}
+.obsrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.06)}
+.obsrow small{display:block;color:var(--muted);font-size:13px}
+.obsrow button{width:auto;flex:none;font-size:14px;padding:6px 12px}
 /* שליטה */
 .big{width:100%;padding:15px;border-radius:14px;border:0;font-weight:800;font-size:17px;cursor:pointer}
 .big.gold{background:var(--gold);color:#0b1730}
@@ -216,12 +222,31 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
       <div class="seg" id="fastMin" data-vals="20,13,18,25,30,0,-1" data-labels="20 ד׳ אחרי השקיעה,13 ד׳,18 ד׳,25 ד׳,30 ד׳,צאת הכוכבים,Hebcal"></div>
       <p class="hint" style="margin-top:4px">ברוב הלוחות בארץ – 20 דקות אחרי השקיעה. Hebcal = 13.5 דקות זמניות.</p>
       <label class="cap" style="margin-top:10px">נץ החמה</label>
-      <div class="seg" id="netzSrc" data-vals="sea,elev,tab" data-labels="במישור,לפי גובה המקום,טבלה שלנו"></div>
+      <div class="seg" id="netzSrc" data-vals="sea,elev,tab,vis" data-labels="במישור,לפי גובה המקום,טבלה שלנו,נץ הנראה (חישוב שלנו)"></div>
       <div id="netzTabBox" hidden style="margin-top:8px">
         <p class="hint" style="margin-bottom:8px">מדביקים זמני נץ מהלוח שבית הכנסת רכש (למשל לוח נץ הנראה): בכל שורה תאריך ושעה, למשל <b dir="ltr">11/11/2026 06:05:12</b>. אפשר להעתיק שתי עמודות מאקסל. ביום שאין לו שעה בטבלה – הנץ מחושב במישור.</p>
         <textarea class="field" id="netzTa" dir="ltr" style="min-height:120px" placeholder="11/11/2026	06:05:12&#10;12/11/2026	06:06:03"></textarea>
         <div class="two" style="margin-top:8px"><button class="big ghost" type="button" id="netzRead" style="font-size:15px">קריאת הטבלה</button><button class="big danger" type="button" id="netzClr" style="font-size:15px">מחיקת הטבלה</button></div>
         <p class="hint" id="netzSum" style="margin-top:8px"></p>
+      </div>
+      <div id="visBox" hidden style="margin-top:8px">
+        <p class="hint">מחושב ממפת גבהים של כל האופק המזרחי (הרי מואב, רכסים ובניינים), ומדייק את עצמו לפי מה שתראו בפועל.</p>
+        <div class="visstep">
+          <b>1. מאיפה מסתכלים על הזריחה</b>
+          <p class="hint">עמדו במקום שממנו רואים את הזריחה (בפתח או בחלון של בית הכנסת) ולחצו:</p>
+          <button class="big gold" type="button" id="siteBtn">📍 אני כאן – שמירת המיקום</button>
+          <p class="hint" id="siteInfo" style="margin-top:8px"></p>
+          <label class="cap">גובה העיניים מעל הרחוב</label>
+          <div class="seg" id="eyeSeg" data-vals="1.6,6,12,20,other" data-labels="ברחוב,קומה 1–2,קומה 3–4,גג,אחר…"></div>
+          <p class="hint" id="hzInfo" style="margin-top:8px"></p>
+        </div>
+        <div class="visstep">
+          <b>2. דיוק לפי תצפית</b>
+          <p class="hint">בבוקר בהיר, ברגע שרואים את קצה השמש – לוחצים. 3 תצפיות בעונות שונות (חורף, אביב או סתיו, קיץ) מספיקות.</p>
+          <button class="big gold" type="button" id="obsBtn" style="font-size:19px">☀ ראיתי עכשיו את הנץ</button>
+          <div id="obsList"></div>
+        </div>
+        <p class="hint" style="margin-top:6px;font-size:11px" dir="ltr">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA</p>
       </div>
       <div class="row" id="chaiRow" style="margin-top:8px"><div class="lbl"><b>נץ החמה לפי לוחות חי</b><small>טבלת רמת שלמה, ירושלים, עם שניות</small></div><label class="sw"><input type="checkbox" id="netzChai"><span></span></label></div>
       <div class="row" style="margin-top:8px"><div class="lbl"><b>שקיעה לפי גובה המקום</b><small>כבוי = שקיעה במישור</small></div><label class="sw"><input type="checkbox" id="useElev"><span></span></label></div>
@@ -486,6 +511,7 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
 </nav>
 
 <script src="appgate.js"></script>
+<script src="visnetz.js"></script>
 <script>
 // כתובת הסקריפט המרכזי (אותה כתובת כמו בקבצי המסך)
 const API = 'https://script.google.com/macros/s/AKfycbzk_q8nwWNNXzr2UYee4WPWa0k6D-ZGegG16g5KFU46jew3l_bKigET6eW7-cLwTVklyg/exec';
@@ -971,6 +997,88 @@ function nowCard(){
   box.innerHTML = rows.map(([a, b]) => `<div class="r"><span>${a}</span><b></b></div>`).join('');
   box.querySelectorAll('.r b').forEach((el, i) => el.textContent = rows[i][1]);
 }
+// ===== נץ הנראה: נקודת תצפית + תצפיות הגבאי (visnetz.js, קובצי האופק ב-horizon/) =====
+let HZ = null, HZname = '';
+const DIRS = ['צפון','צפון-מזרח','מזרח','דרום-מזרח','דרום','דרום-מערב','מערב','צפון-מערב'];
+const dirName = az => DIRS[Math.round(((az % 360) + 360) % 360 / 45) % 8];
+const tzOf = () => S.tz || 'Asia/Jerusalem';
+function nowLocal(){   // "YYYY-MM-DDTHH:MM:SS" בשעון בית הכנסת
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone: tzOf(), year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'}).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}`;
+}
+const secOf = t => { const a = t.split(':').map(Number); return a[0] * 3600 + a[1] * 60 + (a[2] || 0); };
+const mmss = s => { const a = Math.abs(Math.round(s)); return Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); };
+function rawNetz(date){ try{ return HZ ? VISNETZ.times(HZ, date, tzOf(), []).netz : null; }catch(e){ return null; } }
+function visList(){
+  const L = (S.netzObs || []).slice().reverse();
+  $('obsList').innerHTML = L.map(t => {
+    const [d, tm] = t.split('T'), c = rawNetz(d);
+    const diff = c ? secOf(tm) - secOf(c) : null;
+    const note = diff === null ? 'יושווה לחישוב כשהאופק יהיה מוכן'
+      : Math.abs(diff) > 600 ? 'רחוק מהחישוב ביותר מ-10 דקות – לא נלקח בחשבון'
+      : Math.abs(diff) < 5 ? 'כמו החישוב' : `${mmss(diff)} דק׳ ${diff < 0 ? 'לפני' : 'אחרי'} החישוב – האופק תוקן בכיוון הזה`;
+    return `<div class="obsrow"><div><b>${d.split('-').reverse().join('/')} · <span dir="ltr">${tm}</span></b><small>${note}</small></div><button class="big ghost" type="button" data-t="${t}">מחיקה</button></div>`;
+  }).join('') + `<p class="hint" style="margin-top:6px">${L.length ? (L.length === 1 ? 'תצפית אחת' : L.length + ' תצפיות') : 'עוד אין תצפיות'}${L.length && L.length < 3 ? ' · מומלץ להוסיף בעונות אחרות' : ''}</p>`;
+}
+async function visRefresh(){
+  const st = S.site;
+  $('siteInfo').innerHTML = st ? `נשמר: <span dir="ltr">${(+st.lat).toFixed(5)}, ${(+st.lon).toFixed(5)}</span>${st.acc ? ` · דיוק ${st.acc} מ׳` : ''}` : 'עוד לא נשמר מיקום.';
+  const eye = st ? +st.eye : 1.6, preset = ['1.6','6','12','20'].includes(String(eye));
+  $('eyeSeg').querySelectorAll('button').forEach(b => { const on = preset ? b.dataset.v === String(eye) : b.dataset.v === 'other'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); if(b.dataset.v === 'other') b.textContent = preset ? 'אחר…' : `אחר: ${eye} מ׳`; });
+  $('obsBtn').disabled = !st;
+  if(!st){ $('hzInfo').textContent = ''; HZ = null; visList(); return; }
+  const name = VISNETZ.file(st);
+  if(name !== HZname){ HZname = name; HZ = null; $('hzInfo').textContent = 'בודק את קובץ האופק…'; HZ = await VISNETZ.load(name, 'horizon/'); if(HZname !== name) return; }
+  if(!HZ){ $('hzInfo').innerHTML = '⏳ האופק בחישוב – מוכן עד חצי שעה אחרי השמירה. עד אז המסך מציג את הנץ במישור.'; visList(); return; }
+  const today = nowLocal().slice(0, 10), t = VISNETZ.times(HZ, today, tzOf(), S.netzObs);
+  let warn = '';
+  for(let i = 0; i < HZ.east.length; i++){   // מכשול קרוב בכיווני הזריחה (60°–120°) שמסתיר יותר מחצי מעלה
+    const az = HZ.e0 + i * HZ.step; if(az < 60 || az > 120) continue;
+    if(HZ.eastKm[i] < 3 && HZ.east[i] > 0.5){ warn = `<br><span style="color:var(--gold2)">⚠ יש מכשול קרוב (כ-${HZ.eastKm[i]} ק״מ, ${dirName(az)}) – כדאי לאשר בתצפית.</span>`; break; }
+  }
+  $('hzInfo').innerHTML = `<span style="color:var(--ok)">✓ האופק חושב</span> · הנץ היום: <b dir="ltr">${t.netz || '—'}</b>${t.obs ? ` (מתוקן לפי ${t.obs === 1 ? 'תצפית אחת' : t.obs + ' תצפיות'})` : ''}${warn}`;
+  visList();
+}
+function visInit(){
+  segment($('eyeSeg'), '1.6', () => {});
+  $('siteBtn').addEventListener('click', () => {
+    if(!navigator.geolocation){ alert('הטלפון לא מאפשר מיקום.'); return; }
+    $('siteBtn').disabled = true; $('siteBtn').textContent = 'מאתר מיקום…';
+    navigator.geolocation.getCurrentPosition(p => {
+      $('siteBtn').disabled = false; $('siteBtn').textContent = '📍 אני כאן – שמירת המיקום';
+      const acc = Math.round(p.coords.accuracy || 0);
+      if(acc > 100 && !confirm(`דיוק המיקום ${acc} מ׳ בלבד. לשמור בכל זאת? (אפשר לצאת החוצה ולנסות שוב)`)) return;
+      if(S.site && (S.netzObs || []).length && !confirm('המיקום משתנה – התצפיות הקודמות יימחקו. להמשיך?')) return;
+      if(S.site) S.netzObs = [];
+      S.site = {lat: +p.coords.latitude.toFixed(6), lon: +p.coords.longitude.toFixed(6), eye: S.site ? S.site.eye : 1.6, acc};
+      changed(); visRefresh();
+    }, e => {
+      $('siteBtn').disabled = false; $('siteBtn').textContent = '📍 אני כאן – שמירת המיקום';
+      alert(e.code === 1 ? 'צריך לאשר לאפליקציה גישה למיקום (בהגדרות הדפדפן / הטלפון).' : 'לא הצלחתי לקבל מיקום. נסו שוב, רצוי ליד חלון או בחוץ.');
+    }, {enableHighAccuracy: true, timeout: 25000, maximumAge: 0});
+  });
+  $('eyeSeg').addEventListener('click', e => {
+    const b = e.target.closest('button'); if(!b) return;
+    if(!S.site){ alert('קודם שומרים את המיקום (כפתור "אני כאן").'); visRefresh(); return; }
+    let v = b.dataset.v;
+    if(v === 'other'){ const x = prompt('גובה העיניים מעל הרחוב, במטרים:', S.site.eye); if(x === null){ visRefresh(); return; } v = Math.max(0, Math.min(200, parseFloat(x) || 0)); }
+    if(+v === +S.site.eye){ visRefresh(); return; }
+    if((S.netzObs || []).length && !confirm('שינוי הגובה מוחק את התצפיות הקודמות. להמשיך?')){ visRefresh(); return; }
+    S.site = Object.assign({}, S.site, {eye: +v}); S.netzObs = []; changed(); visRefresh();
+  });
+  $('obsBtn').addEventListener('click', () => {
+    const t = nowLocal(), h = +t.slice(11, 13);
+    if(h < 3 || h > 10){ alert('אפשר לרשום תצפית רק בשעות הבוקר.'); return; }
+    const c = rawNetz(t.slice(0, 10));
+    if(c && Math.abs(secOf(t.slice(11)) - secOf(c)) > 600 && !confirm(`לפי החישוב הנץ היום ב-${c}. התצפית רחוקה ביותר מ-10 דקות ולא תילקח בחשבון. לשמור בכל זאת?`)) return;
+    S.netzObs = (S.netzObs || []).filter(x => x.slice(0, 10) !== t.slice(0, 10)).concat(t).slice(-20);
+    changed(); visRefresh();
+  });
+  $('obsList').addEventListener('click', e => {
+    const b = e.target.closest('button[data-t]'); if(!b || !confirm('למחוק את התצפית?')) return;
+    S.netzObs = (S.netzObs || []).filter(x => x !== b.dataset.t); changed(); visRefresh();
+  });
+}
 function changed(){
   try { nowCard(); } catch (e) {}
   clearTimeout(timer);
@@ -1029,7 +1137,8 @@ function bind(){
   // נץ החמה: במישור / לפי גובה / טבלה שבית הכנסת הזין
   const netzSum = () => { const k = Object.keys(S.netzTab || {}).sort();
     $('netzSum').textContent = k.length ? `בטבלה ${k.length} ימים: ${k[0].split('-').reverse().join('/')} – ${k[k.length - 1].split('-').reverse().join('/')}` : 'הטבלה ריקה'; };
-  const netzBox = () => { $('netzTabBox').hidden = S.netzSrc !== 'tab'; netzSum(); };
+  const netzBox = () => { $('netzTabBox').hidden = S.netzSrc !== 'tab'; $('visBox').hidden = S.netzSrc !== 'vis'; netzSum(); if(S.netzSrc === 'vis') visRefresh(); };
+  if(!window.__visInit){ window.__visInit = 1; visInit(); }
   segment($('netzSrc'), S.netzSrc || 'sea', v => { S.netzSrc = v; netzBox(); changed(); }); netzBox();
   segment($('chanTime'), S.chanTime || 'tzeit', v => { S.chanTime = v; changed(); });
   $('netzRead').addEventListener('click', () => {
