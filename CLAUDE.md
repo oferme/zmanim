@@ -8,7 +8,7 @@
 - **אפליקציית הגבאי (טלפון)**: `settings.html` (טאבים: t-loc, t-layout, t-pic, t-pray, t-msg, t-les, t-ctrl).
 - **שרת**: Google Apps Script שמחובר לגיליון "ניהול בתי כנסת" (גיליון "מסכים" = טבלה). הקוד: `server/central-script.txt` (הגרסה הבנויה, עם DISPLAY_URL ו-API_URL אמיתיים). עורכים את הקובץ הזה ישירות.
   - עדכון השרת: לדחוף ל-GitHub, ואז עופר מפעיל בגיליון תפריט "עדכון הקוד מ-GitHub" או "קישור לעדכון מהטלפון" (`selfUpdate_` דרך Apps Script API, פרויקט GCP zmanim-513514).
-  - כשמשנים שרת: להעלות `SERVER_BUILD` (כרגע 53) ובמסך `NEED_SERVER` (כרגע 19) אם המסך תלוי בשינוי.
+  - כשמשנים שרת: להעלות `SERVER_BUILD` (כרגע 54) ובמסך `NEED_SERVER` (כרגע 19) אם המסך תלוי בשינוי.
   - נקודות קצה: `?shul=&screen=2` (הגדרות כשורות "! מפתח: ערך"), `what=zoom`, `what=img`, `what=hal`, `what=haltest`, `what=update&admin=KEY`.
 - **מחשב Windows (קיוסק)**: `pc/` – `install.bat/ps1` (מעתיק ל-%LOCALAPPDATA%\ZmanimDisplay, מזהה כמו `ohel-moshe`, `ohel-moshe 2` או `ohel-moshe neshama` = לוח נשמה), `zmanim-online.bat` (Chrome --kiosk), `zoom-helper.ps1` (מצטרף לזום/אתר בזמני השיעורים, OBS ללוגו, מחזיר את המסך אחרי). אחרי שינוי – לבנות מחדש את `pc/zmanim-pc.zip`. אין עדכון אוטומטי לקבצי ה-PC: עופר מתקין מחדש. מדריך: luachscreen.com/pc
 - **Android TV**: Xiaomi TV Box S 3 + Fully Kiosk. מדריך: luachscreen.com/tv (`tv/index.html`).
@@ -75,6 +75,12 @@
 ## נץ החמה
 - הגדרה `netzSrc`: sea (Hebcal במישור, ברירת מחדל) / elev (Hebcal עם ue=on + גובה) / tab (טבלה שבית הכנסת הזין מהלוח שקנה – `netzTab` = {"YYYY-MM-DD":"HH:MM:SS"}, שרת `cleanNetzTab_`, שורה `! טבלת נץ ידנית: {JSON}`). במסך `netzToday()`.
 - טבלת לוח חי המובנית (`NETZ`, `netzChai`) – סיכון זכויות יוצרים; להוריד כשלוח חי לא מאשר (ראו מסמך "בדיקה משפטית – LuachScreen").
+- **נץ הנראה – חישוב עצמאי (נבנה 12/2026, `netzSrc: 'vis'`)**: נקודת תצפית לכל בית כנסת `S.site = {lat, lon, eye, acc}` (שרת `cleanSite_`, שורה `! נקודת תצפית: lat, lon, eye`), תצפיות הגבאי `S.netzObs` ("YYYY-MM-DDTHH:MM:SS", עד 20, `! תצפיות נץ: ...`), `! נץ לפי: נראה`.
+  - `horizon/build.py` (+`visnetz.py`) רץ ב-GitHub Actions (`.github/workflows/horizon.yml`, כל חצי שעה + ידני): קורא `?what=sites` מהשרת, מוריד אריחי Copernicus GLO-30 מ-AWS (מטמון), מסיר בניינים בקירוב (פתיחה מורפולוגית 270 מ'), מחשב זווית אופק מזרח 50–130° ומערב 230–310° בצעדים של 0.1° עד 130 ק"מ (מקדם שבירה יבשתי 0.13, בלי 250 המטרים הקרובים) ושומר `horizon/<lat6>_<lon6>_<eye1>.json`. קובץ לכל נקודה; קבצים של נקודות שלא בשימוש נמחקים.
+  - במסך: `visnetz.js` בשורש (`VISNETZ.load/file/times`) – מיקום השמש Meeus (נבדק מול PyEphem עד ~1 ש' ומול @hebcal/core עד ~4 ש'), שבירה Bennett לפי לחץ בגובה וטמפרטורה עונתית, נגיעת קצה השמש העליון באופק. תצפיות: כל תצפית קובעת את גובה האופק בכיוון השמש באותו יום; בין תצפיות – קו ישר לפי הכיוון (עד 40°), מחוץ להן נחלש ב-6°.
+  - בדיקה מול לוח חי רמת שלמה תשפ"ז (נקודה 31.81217, 35.22194): בלי תצפיות ממוצע 106 ש' (בחורף +4 דק' – רכס/בניינים ב-1.4 ק"מ דרום-מזרח); עם 3 תצפיות (חורף, אביב, קיץ) ממוצע 29 ש', 336/385 ימים בתוך דקה. ההשוואה ללוח חי רק לבדיקה – לא מכיילים לפיו.
+  - קרדיט חובה: "Produced using Copernicus WorldDEM-30 © DLR e.V.".
+  - עוד לא נעשה: הכרטיס באפליקציית הגבאי (ממתין לאישור הדמיה), שקיעה נראית (מחושבת ב-`times().shkia` ולא מוצגת – בעיה הלכתית, לשאול רב).
 
 ## דברים שכבר הוחלטו
 - יוטיוב מוצג בתוך המסך (עם fallback לגרידת הערוץ), בלי כתוביות אוטומטיות (`cc_load_policy=0&hl=iw`).

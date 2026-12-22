@@ -394,6 +394,7 @@ body.th-pic.fr-v{background:#2a1d0e}
 </div></div>
 
 <script src="../neshama/heb.js"></script>
+<script src="../visnetz.js"></script>
 <script src="../switcher.js"></script>
 <script>
 // ===================== הגדרות מערכת =====================
@@ -512,7 +513,9 @@ function parseSettings(text){
     else if(/צאת שבת/.test(k)) c.havdalahMin = (v.match(/\d+/)||[])[0];
     else if(/^ישראל/.test(k)) c.israel = !/^(לא|no|0)/i.test(v);
     else if(/^טבלת נץ ידנית/.test(k)){ try{ c.netzTab = JSON.parse(v); }catch(e){} }   // זמני נץ שבית הכנסת הזין מהלוח שלו: {"2026-11-11":"06:05:12"}
-    else if(/^נץ לפי$/.test(k)) c.netzSrc = /גובה/.test(v) ? 'elev' : /טבלה/.test(v) ? 'tab' : 'sea';
+    else if(/^נץ לפי$/.test(k)) c.netzSrc = /גובה/.test(v) ? 'elev' : /טבלה/.test(v) ? 'tab' : /נראה/.test(v) ? 'vis' : 'sea';
+    else if(/^נקודת תצפית/.test(k)){ const n = v.match(/-?\d+(\.\d+)?/g); if(n && n.length >= 2) c.site = {lat: +n[0], lon: +n[1], eye: n[2] !== undefined ? +n[2] : 1.6}; }
+    else if(/^תצפיות נץ/.test(k)) c.netzObs = v.split(/\s+/).filter(x => /^\d{4}-\d\d-\d\dT/.test(x));
     else if(/טבלת נץ/.test(k)) c.netzTable = v;
     else if(/גרסת מערכת/.test(k)) c.sysVer = (v.match(/\d+/)||[])[0];
     else if(/גרסת שרת/.test(k)) c.server = +((v.match(/\d+/)||[0])[0]);
@@ -569,10 +572,14 @@ const NETZ = { // לוחות חי – נץ החמה, רמת שלמה ירושל�
 };
 // נץ החמה: טבלה שבית הכנסת הזין (מהלוח שקנה) → טבלת חי (ישן) → Hebcal לפי גובה → Hebcal במישור
 // הנץ תמיד עם שניות (HH:MM:SS): מהחישובים עם sec=1, ובטבלה בלי שניות – :00
+let HZ = null;   // פרופיל האופק של נקודת התצפית (horizon/*.json) – לנץ הנראה
 function netzToday(){
   const sr = z => z && z.times && z.times.sunrise && z.times.sunrise.length >= 19 ? z.times.sunrise.slice(11, 19) : null;
   const sec = v => /^\d{1,2}:\d{2}$/.test(v) ? v.padStart(5, '0') + ':00' : v;
   if(CFG.netzSrc === 'tab' && CFG.netzTab && data && CFG.netzTab[data.today]) return sec(CFG.netzTab[data.today]);
+  if(CFG.netzSrc === 'vis' && HZ && data){   // נץ הנראה – חישוב LuachScreen ממפת הגבהים + תצפיות הגבאי
+    try{ const v = VISNETZ.times(HZ, data.today, CFG.tz || 'Asia/Jerusalem', CFG.netzObs).netz; if(v) return v; }catch(e){}
+  }
   const tb = netzFromTable(data.h1); if(tb) return sec(tb);
   const z = (data.z.times || {}).sunrise;
   if(CFG.netzSrc === 'elev') return sr(data.zne) || sr(data.zs) || sr(data.zj) || z;
@@ -712,6 +719,7 @@ async function load(){
       CFG.netzSrc === 'elev' ? j(`${base}/zmanim?cfg=json&${locQ()}&date=${today}&sec=1${ue}`).catch(() => null) : Promise.resolve(null)   // נץ לפי גובה המקום
     ]);
     data = {today,z,h1,h2,cal,hs,sat,zj,zs,zsat,zfri,zne};
+    if(CFG.netzSrc === 'vis' && CFG.site && window.VISNETZ) HZ = await VISNETZ.load(VISNETZ.file(CFG.site)).catch(() => null);   // קובץ האופק לנץ הנראה
     loadLearn(today).then(() => renderSlots());
     try{ localStorage.setItem('zmanim_' + SHUL, JSON.stringify(data)); }catch(e){}
     $('status').textContent = '';
@@ -1741,7 +1749,7 @@ async function loadMsgs(){
   if(CFG.sysVer && MY_VER && CFG.sysVer !== MY_VER){ location.replace('../?shul=' + encodeURIComponent(SHUL) + (SCREEN === 2 ? '&screen=2' : '')); return; }   // הוגדרה גרסה אחרת – עוברים אליה
   if(CFG.name) document.title = 'לוח זמנים – ' + CFG.name;
   // זמנים נטענים מחדש רק כשהמיקום / הגדרות הזמנים משתנים, והלימוד – רק כשבחירת הלימודים משתנה (פחות בקשות ל-Hebcal)
-  const cfgKey = JSON.stringify([CFG.geonameid, CFG.lat, CFG.lon, CFG.tz, CFG.israel, CFG.candleMin, CFG.havdalahMin, CFG.useElev, CFG.elev, CFG.netzSrc]);
+  const cfgKey = JSON.stringify([CFG.geonameid, CFG.lat, CFG.lon, CFG.tz, CFG.israel, CFG.candleMin, CFG.havdalahMin, CFG.useElev, CFG.elev, CFG.netzSrc, CFG.site && [CFG.site.lat, CFG.site.lon, CFG.site.eye]]);
   const learnKey = (CFG.learn || []).join(',');
   if(!booted || cfgKey !== lastCfg){ lastCfg = cfgKey; lastLearn = learnKey; booted = true; load(); }
   else if(learnKey !== lastLearn && data){ lastLearn = learnKey; loadLearn(data.today).then(renderSlots); }
