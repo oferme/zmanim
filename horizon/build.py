@@ -100,7 +100,14 @@ def site_key(s):
 
 def main():
     url = os.environ.get('SITES_URL')
-    sites = json.load(urllib.request.urlopen(url, timeout=60)) if url else json.load(open(sys.argv[1]))
+    if url:
+        raw = urllib.request.urlopen(url, timeout=60).read().decode('utf-8', 'replace')
+        try:
+            sites = json.loads(raw)
+        except ValueError:   # שרת ישן (לפני גרסה 54) או תקלה זמנית – לא נכשלים, מנסים שוב בריצה הבאה
+            print('the server did not return a sites list (update the server to build 54+):', raw[:120]); return
+    else:
+        sites = json.load(open(sys.argv[1]))
     sites = sites.get('sites', sites) if isinstance(sites, dict) else sites
     changed = 0; keep = set()
     for s in sites:
