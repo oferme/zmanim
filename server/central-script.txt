@@ -277,7 +277,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 54;
+const SERVER_BUILD = 55;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -450,6 +450,7 @@ function doGet(e) {
     if (what === 'haltest') return json_(halTest_(String(p.book || 'Mishnah Berurah')));
     const f = findRow_(viewId_(id)); const st = f ? parseJson_(f.row[C.settings]) || {} : {};
     const day = String(p.date || '').match(/^\d{4}-\d{2}-\d{2}$/) ? String(p.date) : Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
+    ensureUsageTrigger_();   // כולל טריגר הכנת ההלכות מראש
     return json_(halToday_(id, cleanHal_(st.hal), day));
   }
   if (what === 'img') {   // תמונה למרכז מסך התמונה – רק תמונה ששייכת להגדרות של בית הכנסת הזה
@@ -873,7 +874,28 @@ function usageMonthly() {
   ensureUsageTrigger_();
   try { SpreadsheetApp.getUi().alert('שורות החודש בלשונית "' + USE_SHEET + '" עודכנו.'); } catch (e) {}
 }
+// הכנת פס ההלכות מראש (טריגר כל 4 שעות): כך בבוקר המסך מקבל תשובה מיד, גם אם ספריא איטית
+function halPrewarm() {
+  const rows = sheet_().getDataRange().getValues(), today = Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'yyyy-MM-dd');
+  const tom = Utilities.formatDate(new Date(Date.now() + 864e5), 'Asia/Jerusalem', 'yyyy-MM-dd'), t0 = Date.now();
+  for (let i = 1; i < rows.length && Date.now() - t0 < 300000; i++) {
+    const id = String(rows[i][C.id]).trim().toLowerCase(); if (!id) continue;
+    try {
+      const f = findRow_(viewId_(id)), st = f ? parseJson_(f.row[C.settings]) || {} : {}, h = cleanHal_(st.hal);
+      if (!h.on || h.src === 'text') continue;
+      halToday_(id, h, today);
+      if (+Utilities.formatDate(new Date(), 'Asia/Jerusalem', 'H') >= 20) halToday_(id, h, tom);
+    } catch (e) { Logger.log(id + ': ' + e); }
+  }
+}
 function ensureUsageTrigger_() {
+  try {   // טריגר הכנת פס ההלכות – פעם אחת
+    const pr0 = PropertiesService.getScriptProperties();
+    if (pr0.getProperty('HAL_TRIGGER') !== '1') {
+      if (!ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'halPrewarm')) ScriptApp.newTrigger('halPrewarm').timeBased().everyHours(4).create();
+      pr0.setProperty('HAL_TRIGGER', '1');
+    }
+  } catch (e) { Logger.log(e); }
   try {
     const pr = PropertiesService.getScriptProperties();
     if (pr.getProperty('USE_TRIGGER') === '1') return;
@@ -1459,10 +1481,17 @@ function halToday_(id, h, day) {
   const sig = JSON.stringify([h.src, h.key, h.book, h.per, h.start, h.siman, h.seif, h.link, h.date]);
   const ck = 'hald2_' + id + '_' + day + '_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, sig)).slice(0, 12);
   const hit = cache.get(ck); if (hit) return JSON.parse(hit);
+  const ckH = h.src === 'hebcal' ? 'haldH_' + h.key + '_' + day : '';   // לוח יומי מוכן – אותו תוכן לכל בתי הכנסת
+  if (ckH) { const hh = cache.get(ckH); if (hh) return JSON.parse(hh); }
   let out;
-  try { out = h.src === 'hebcal' ? halHebcal_(h, day) : halBook_(id, h, day, sig); }
-  catch (e) { out = { ok: false, error: String(e && e.message || e) }; }
+  for (let tr = 0; tr < 2; tr++) {   // ספריא לפעמים לא עונה – ניסיון נוסף
+    try { out = h.src === 'hebcal' ? halHebcal_(h, day) : halBook_(id, h, day, sig); }
+    catch (e) { out = { ok: false, error: String(e && e.message || e) }; }
+    if (out.ok && out.items && out.items.length) break;
+    Utilities.sleep(1500);
+  }
   const js = JSON.stringify(out);
+  if (ckH && out.ok && out.items && out.items.length && js.length < 95000) cache.put(ckH, js, 21600);
   if (out.ok && out.items && out.items.length && js.length < 95000) cache.put(ck, js, 21600);   // תשובה ריקה לא נשמרת
   return out;
 }
