@@ -8,7 +8,7 @@
 - **אפליקציית הגבאי (טלפון)**: `settings.html` (טאבים: t-loc, t-layout, t-pic, t-pray, t-msg, t-les, t-ctrl).
 - **שרת**: Google Apps Script שמחובר לגיליון "ניהול בתי כנסת" (גיליון "מסכים" = טבלה). הקוד: `server/central-script.txt` (הגרסה הבנויה, עם DISPLAY_URL ו-API_URL אמיתיים). עורכים את הקובץ הזה ישירות.
   - עדכון השרת: לדחוף ל-GitHub, ואז עופר מפעיל בגיליון תפריט "עדכון הקוד מ-GitHub" או "קישור לעדכון מהטלפון" (`selfUpdate_` דרך Apps Script API, פרויקט GCP zmanim-513514).
-  - כשמשנים שרת: להעלות `SERVER_BUILD` (כרגע 55) ובמסך `NEED_SERVER` (כרגע 19) אם המסך תלוי בשינוי.
+  - כשמשנים שרת: להעלות `SERVER_BUILD` (כרגע 56) ובמסך `NEED_SERVER` (כרגע 19) אם המסך תלוי בשינוי.
   - נקודות קצה: `?shul=&screen=2` (הגדרות כשורות "! מפתח: ערך"), `what=zoom`, `what=img`, `what=hal`, `what=haltest`, `what=update&admin=KEY`.
 - **מחשב Windows (קיוסק)**: `pc/` – `install.bat/ps1` (מעתיק ל-%LOCALAPPDATA%\ZmanimDisplay, מזהה כמו `ohel-moshe`, `ohel-moshe 2` או `ohel-moshe neshama` = לוח נשמה), `zmanim-online.bat` (Chrome --kiosk), `zoom-helper.ps1` (מצטרף לזום/אתר בזמני השיעורים, OBS ללוגו, מחזיר את המסך אחרי). אחרי שינוי – לבנות מחדש את `pc/zmanim-pc.zip`. אין עדכון אוטומטי לקבצי ה-PC: עופר מתקין מחדש. מדריך: luachscreen.com/pc
 - **Android TV**: Xiaomi TV Box S 3 + Fully Kiosk. מדריך: luachscreen.com/tv (`tv/index.html`).
@@ -85,7 +85,7 @@
   - עוד לא נעשה: שקיעה נראית (מחושבת ב-`times().shkia` ולא מוצגת – בעיה הלכתית, לשאול רב).
 
 ## דברים שכבר הוחלטו
-- יוטיוב מוצג בתוך המסך (עם fallback לגרידת הערוץ), בלי כתוביות אוטומטיות (`cc_load_policy=0&hl=iw`).
+- יוטיוב מוצג בתוך המסך, בלי כתוביות אוטומטיות (`cc_load_policy=0&hl=iw`). "השיעור האחרון" (`ytLatest_`): קודם RSS (חינמי); אם ריק ויש מפתח (`YT_API_KEY`, תפריט "יוטיוב – מפתח לממשק הרשמי", `setupYt`) – YouTube Data API (`playlistItems` על UU…, ו-`channels forHandle` לכתובות @name, נשמר לתמיד במאפיין `ytch_`), יחידה לקריאה, ספירה יומית `YTQ_<תאריך פסיפיק>`, עצירה ב-`YT_DAILY` (9,000). תוצאה מהממשק נשמרת לפי זמן השיעור (`ytApiTtl_`: רבע שעה מ-15 דק' לפני ועד 3 שעות אחרי, אחרת עד 3 שעות). גרידת דף הערוץ רק כשאין מפתח – להסיר לגמרי כשהמפתח פעיל. אסור מפתח לכל בית כנסת (מדיניות יוטיוב אוסרת כמה פרויקטים לאותו שירות) – להגדלה: טופס Audit and Quota Extension.
 - פס הלכות מספריא (רק רישיונות Public Domain / CC0 / CC-BY). לוח יומי מוכן (`halHebcal_`): הטווח מכותרת Hebcal ("139:20-E"), ואם במהדורה אין טקסט – `sefHe_` מנסה קווים תחתונים, v3 ומהדורות אחרות עם רישיון מתאים. בדיקה: `?shul=<id>&what=hal`. טריגר `halPrewarm` (כל 4 שעות, נוצר ב-`ensureUsageTrigger_`, מאפיין HAL_TRIGGER) מכין מראש; ניסיון חוזר אחד; מטמון משותף `haldH_` ללוח יומי מוכן.
 - תפילות ממוינות לפי שעה; ימים כולל א-ה ו-א-ו; זמני רבינו תם יחסיים.
 - המסגרת הפנימית במסך התמונה: זהב וינטאג' עדין עם עיטורים בפינות ובצדדים (עופר אישר "מצויין").

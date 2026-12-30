@@ -126,6 +126,7 @@ function onOpen() {
     .addItem('קישור לעדכון מהטלפון', 'showUpdateLink')
     .addSeparator()
     .addItem('קריאת לוחות מתמונה – מפתחות וספק', 'setupAi')
+    .addItem('יוטיוב – מפתח לממשק הרשמי ושימוש היום', 'setupYt')
     .addSeparator()
     .addItem('גיבוי עכשיו', 'backupNow')
     .addItem('הפעלת גיבוי אוטומטי כל לילה', 'enableBackup')
@@ -277,7 +278,7 @@ const newKey_ = () => Utilities.getUuid().replace(/-/g, '').slice(0, 14);
 // קישור לאפליקציית ההגדרות (באתר המסך). הטופס הישן ממשיך לעבוד גם כן: API_URL + '?page=settings&shul=...&key=...'
 const settingsLink_ = (id, key) => DISPLAY_URL + 'settings.html?shul=' + id + '&key=' + key;
 // מספר הגרסה של הקוד הזה. המסך בודק אותו ומתריע אם השרת לא עודכן (לא נפרסה "גרסה חדשה")
-const SERVER_BUILD = 55;
+const SERVER_BUILD = 56;
 function defaults_(name) {
   return { name: name || '', city: 'ירושלים', lat: '', lon: '', tz: 'Asia/Jerusalem', israel: true, candle: 40, havdalah: '',
     useElev: true, elev: '', slotR: ['learn', 'tefila'], rotR: 20, learn: ['daf'], slotL: ['msgs'], slotB: ['zmanim', 'prayers'], rotB: 30,
@@ -987,6 +988,72 @@ function dafToday_() {
     return d;
   } catch (e) { return null; }
 }
+// ===== יוטיוב – הממשק הרשמי (YouTube Data API v3) =====
+// משמש רק כשרשימת העדכונים (RSS) החינמית לא החזירה סרטונים, ובשביל כתובות עם שם ערוץ (@name).
+// מפתח: מאפיין הסקריפט YT_API_KEY (תפריט "יוטיוב – מפתח..."). מכסה: 10,000 יחידות ליום לפרויקט, כל קריאה כאן = יחידה אחת.
+// ספירה יומית במאפיין YTQ_<תאריך לפי שעון פסיפיק> (שם מתאפסת המכסה); עוצרים ב-YT_DAILY (ברירת מחדל 9,000) כדי להשאיר מרווח.
+const ytKey_ = () => PropertiesService.getScriptProperties().getProperty('YT_API_KEY') || '';
+const ytDay_ = () => Utilities.formatDate(new Date(), 'America/Los_Angeles', 'yyyy-MM-dd');
+function ytUsed_() { return +(PropertiesService.getScriptProperties().getProperty('YTQ_' + ytDay_()) || 0); }
+function ytApi_(path, info) {
+  const key = ytKey_(); if (!key) return null;
+  const props = PropertiesService.getScriptProperties(), qk = 'YTQ_' + ytDay_();
+  const limit = +(props.getProperty('YT_DAILY') || 9000);
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(5000); } catch (e) {}
+  try {
+    const used = +(props.getProperty(qk) || 0);
+    if (used >= limit) { if (info) info.tried.push('api → מכסה יומית נוצלה (' + used + ')'); return null; }
+    props.setProperty(qk, String(used + 1));
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+  try {
+    const r = UrlFetchApp.fetch('https://www.googleapis.com/youtube/v3/' + path + '&key=' + encodeURIComponent(key), { muteHttpExceptions: true });
+    if (info) info.tried.push('api ' + path.split('?')[0] + ' → ' + r.getResponseCode());
+    return r.getResponseCode() === 200 ? parseJson_(r.getContentText()) : null;
+  } catch (e) { if (info) info.tried.push('api → ' + e); return null; }
+}
+// מזהה ערוץ לכתובת עם שם (@name) – לפי הממשק, נשמר לתמיד (מזהה ערוץ לא משתנה)
+function ytHandle_(page, info) {
+  const props = PropertiesService.getScriptProperties(), pk = 'ytch_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, page)).slice(0, 22);
+  const hit = props.getProperty(pk); if (hit) return hit;
+  const m = page.match(/youtube\.com\/@([^/?#]+)/i), u = page.match(/youtube\.com\/user\/([^/?#]+)/i);
+  const j = m ? ytApi_('channels?part=id&forHandle=' + encodeURIComponent('@' + decodeURIComponent(m[1])), info)
+          : u ? ytApi_('channels?part=id&forUsername=' + encodeURIComponent(decodeURIComponent(u[1])), info) : null;
+  const id = j && j.items && j.items[0] && j.items[0].id || '';
+  if (id) props.setProperty(pk, id);
+  return id;
+}
+// הסרטונים האחרונים ברשימת השמעה (רשימת ההעלאות של ערוץ = UU + המזהה בלי UC)
+function ytApiList_(playlistId, info) {
+  const j = ytApi_('playlistItems?part=snippet&maxResults=25&playlistId=' + encodeURIComponent(playlistId), info);
+  return ((j && j.items) || []).map(x => ({ id: x.snippet && x.snippet.resourceId && x.snippet.resourceId.videoId, title: x.snippet && x.snippet.title || '', at: x.snippet && x.snippet.publishedAt || '' }))
+    .filter(x => x.id && x.title !== 'Private video' && x.title !== 'Deleted video');
+}
+// כמה זמן לשמור תוצאה שהגיעה מהממשק: ב-3 השעות שאחרי תחילת השיעור (שם עולה ההקלטה) – רבע שעה, בשאר היום – 3 שעות
+function ytApiTtl_(opt) {
+  const now = new Date(), dow = +Utilities.formatDate(now, 'Asia/Jerusalem', 'u') % 7, hm = Utilities.formatDate(now, 'Asia/Jerusalem', 'HH:mm');
+  const mins = t => { const a = String(t || '').split(':'); return +a[0] * 60 + +a[1]; };
+  const ds = opt && opt.ds, t = opt && opt.t;
+  if (!t || !/^\d{1,2}:\d{2}$/.test(t)) return 3600;
+  const d = mins(hm) - mins(t), today = !ds || !ds.length || ds.indexOf(dow) >= 0;
+  if (today && d >= -15 && d <= 180) return 900;
+  if (today && d < -15) return Math.max(900, Math.min(10800, (-15 - d) * 60));   // לא לשמור מעבר לתחילת החלון של היום
+  return 10800;
+}
+function setupYt() {
+  const ui = SpreadsheetApp.getUi(), props = PropertiesService.getScriptProperties(), cur = ytKey_();
+  const r = ui.prompt('יוטיוב – מפתח לממשק הרשמי',
+    (cur ? 'יש מפתח (' + cur.slice(0, 6) + '…). ' : 'עוד אין מפתח. ') + 'שימוש היום: ' + ytUsed_() + ' מתוך ' + (props.getProperty('YT_DAILY') || 9000) + ' יחידות.\n\n' +
+    'להחלפה – הדביקו מפתח חדש (מ-Google Cloud → APIs & Services → Credentials, אחרי הפעלת YouTube Data API v3). למחיקה – הקלידו מחק. לביטול – Cancel.',
+    ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK) return;
+  const v = r.getResponseText().trim();
+  if (!v) return;
+  if (v === 'מחק') { props.deleteProperty('YT_API_KEY'); ui.alert('המפתח נמחק.'); return; }
+  props.setProperty('YT_API_KEY', v);
+  const info = { tried: [] }, j = ytApi_('channels?part=id&forHandle=%40YouTube', info);
+  ui.alert(j && j.items ? 'המפתח נשמר ועובד ✓' : 'המפתח נשמר, אבל הבדיקה נכשלה:\n' + info.tried.join('\n') + '\n\nבדקו ש-YouTube Data API v3 מופעל בפרויקט.');
+}
 function ytLatest_(link, filter, debug, opt) {
   opt = opt || {};
   const skip = String(opt.skip || '').split(/[,،]/).map(x => x.trim()).filter(Boolean), daf = opt.daf ? dafToday_() : null;
@@ -1002,7 +1069,8 @@ function ytLatest_(link, filter, debug, opt) {
     const page = link.split('?')[0];
     const ck2 = 'ytch_' + Utilities.base64EncodeWebSafe(page).slice(0, 200);
     let ch = debug ? null : cache.get(ck2);
-    if (!ch) {
+    if (!ch && ytKey_()) { info.tried = info.tried || []; ch = ytHandle_(page, info); if (!ch) info.error = 'לא נמצא ערוץ בשם הזה'; }
+    if (!ch && !ytKey_()) {   // בלי מפתח – הדרך הישנה (קריאת דף הערוץ). עם מפתח לא קוראים דפים של יוטיוב
       try {
         const html = UrlFetchApp.fetch(page, { muteHttpExceptions: true, headers: { 'Accept-Language': 'en' } }).getContentText();
         ch = ((html.match(/"(?:channelId|externalId|browseId)":"(UC[\w-]{22})"/) || html.match(/channel\/(UC[\w-]{22})/)) || [])[1] || '';
@@ -1035,7 +1103,12 @@ function ytLatest_(link, filter, debug, opt) {
         all.sort((x, y) => y.at.localeCompare(x.at));
       } catch (e) { info.tried.push(fd + ' → ' + e); }
     }
-    if (!all.length && chId) {
+    let fromApi = false;
+    if (!all.length && ytKey_()) {   // הממשק הרשמי – רק כשרשימת העדכונים ריקה
+      const pl = chId ? 'UU' + chId.slice(2) : ((info.feed.match(/playlist_id=([\w-]+)/) || [])[1] || '');
+      if (pl) { all = ytApiList_(pl, info); all.sort((x, y) => y.at.localeCompare(x.at)); fromApi = info.fromApi = all.length > 0; }
+    }
+    if (!all.length && chId && !ytKey_()) {   // בלי מפתח בלבד: קריאת דף הערוץ (נוגד את תנאי יוטיוב – להפסיק כשיש מפתח)
       for (const tab of ['videos', 'streams']) {
         try {
           const r = UrlFetchApp.fetch('https://www.youtube.com/channel/' + chId + '/' + tab, { muteHttpExceptions: true, headers: { 'Accept-Language': 'he,en' } });
@@ -1076,8 +1149,9 @@ function ytLatest_(link, filter, debug, opt) {
   const props = PropertiesService.getScriptProperties();
   if (info.chosen) { try { props.setProperty(pk, info.chosen); } catch (e) {} }
   else { const last = props.getProperty(pk); if (last) { info.chosen = last; info.fallback = 'הוצג הסרטון האחרון שנמצא קודם (' + info.error + ')'; } }
+  info.apiUsedToday = ytUsed_(); info.apiKey = !!ytKey_();
   if (debug) return info;
-  cache.put(ck, info.chosen, info.chosen ? 600 : 120);
+  cache.put(ck, info.chosen, info.chosen ? (info.fromApi ? ytApiTtl_(opt) : 600) : (ytKey_() ? 900 : 120));
   return info.chosen;
 }
 // קישור זום מקוצר / מפנה (למשל https://zoom.mdydaf.com) – עוקבים אחרי ההפניות עד לקישור האמיתי zoom.us/j/...
@@ -1234,7 +1308,7 @@ function settingsLines_(s, scr) {
   if (s.closeAt && Date.now() - s.closeAt < 5 * 60 * 1000) L.push('סגור מסך');
   // שיעורים: ! שיעור חי: אבג 17:00-18:00 | youtube | כותרת | קישור   (המסך מציג הודעה לפני, ויוטיוב – בעצמו)
   if (scr === 1) liveSessions_(s).forEach(z => {   // שיעורים – רק במסך הראשי
-    const link = (z.type === 'youtube' && z.latest) ? (ytLatest_(z.link, z.filter, false, { skip: z.skip, daf: z.daf }) || z.link) : z.link;   // "השיעור האחרון" – הסרטון האחרון שעלה
+    const link = (z.type === 'youtube' && z.latest) ? (ytLatest_(z.link, z.filter, false, { skip: z.skip, daf: z.daf, t: z.t, ds: z.ds }) || z.link) : z.link;   // "השיעור האחרון" – הסרטון האחרון שעלה
     L.push('! שיעור חי: ' + z.ds.map(d => ZOOM_DAYS[d]).join('') + ' ' + z.t + (z.e ? '-' + z.e : '') + ' | ' + z.type + ' | ' + z.title + ' | ' + link);
   });
   // שיעור שסומן "להציג בהודעות": הודעה בימים של השיעור, עד סוף השיעור – בכל מסך לפי הבחירה
