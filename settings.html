@@ -248,7 +248,6 @@ textarea.field{min-height:90px;resize:vertical;font:inherit;line-height:1.5}
         </div>
         <p class="hint" style="margin-top:6px;font-size:11px" dir="ltr">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the EU and ESA</p>
       </div>
-      <div class="row" id="chaiRow" style="margin-top:8px"><div class="lbl"><b>נץ החמה לפי לוחות חי</b><small>טבלת רמת שלמה, ירושלים, עם שניות</small></div><label class="sw"><input type="checkbox" id="netzChai"><span></span></label></div>
       <div class="row" style="margin-top:8px"><div class="lbl"><b>שקיעה לפי גובה המקום</b><small>כבוי = שקיעה במישור</small></div><label class="sw"><input type="checkbox" id="useElev"><span></span></label></div>
       <div id="elevBox" hidden><label class="cap" for="elev">גובה במטרים (לא חובה)</label><input class="field" id="elev" type="number" inputmode="numeric" placeholder="800" dir="ltr"></div>
     </div>
@@ -1116,7 +1115,7 @@ function bind(){
   TZS.forEach(t => $('tz').add(new Option(t, t)));
   const known = CITIES.some(c => c[0] === S.city && c[1] !== null);
   $('city').value = known ? S.city : OTHER;
-  const syncCity = () => { const other = $('city').value === OTHER; $('other').hidden = !other; $('chaiRow').hidden = $('city').value !== 'ירושלים'; $('elevBox').hidden = !S.useElev || $('city').value === 'ירושלים'; };
+  const syncCity = () => { const other = $('city').value === OTHER; $('other').hidden = !other; $('elevBox').hidden = !S.useElev || $('city').value === 'ירושלים'; };
   $('city').addEventListener('change', () => {
     const c = CITIES.find(x => x[0] === $('city').value); S.city = c[0];
     if (c[1] !== null){ S.lat = String(c[1]); S.lon = String(c[2]); S.tz = 'Asia/Jerusalem'; S.israel = true; S.candle = c[3]; segCandle(); }
@@ -1133,7 +1132,6 @@ function bind(){
   segCandle();
   segment($('havdalah'), S.havdalah || '', v => { S.havdalah = v ? +v : ''; changed(); });
   $('useElev').checked = !!S.useElev; $('elev').value = S.elev || '';
-  $('netzChai').checked = !!S.netzChai;
   // נץ החמה: במישור / לפי גובה / טבלה שבית הכנסת הזין
   const netzSum = () => { const k = Object.keys(S.netzTab || {}).sort();
     $('netzSum').textContent = k.length ? `בטבלה ${k.length} ימים: ${k[0].split('-').reverse().join('/')} – ${k[k.length - 1].split('-').reverse().join('/')}` : 'הטבלה ריקה'; };
@@ -1157,7 +1155,6 @@ function bind(){
     if(bad) alert(`נקראו ${Object.keys(out).length} ימים. ${bad} שורות לא הובנו ודולגו.`);
   });
   $('netzClr').addEventListener('click', () => { if(confirm('למחוק את טבלת הנץ?')){ S.netzTab = {}; netzSum(); changed(); } });
-  $('netzChai').addEventListener('change', e => { S.netzChai = e.target.checked; changed(); });
   $('useElev').addEventListener('change', e => { S.useElev = e.target.checked; syncCity(); changed(); });
   $('elev').addEventListener('input', e => { S.elev = e.target.value ? +e.target.value : ''; changed(); });
   syncCity();
