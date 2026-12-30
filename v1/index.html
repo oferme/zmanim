@@ -140,6 +140,8 @@ header{position:relative;display:flex;justify-content:space-between;align-items:
 .status.srv{left:auto;right:calc(var(--u)*1)}
 .status.lrn{left:50%;transform:translateX(-50%)}
 .status{position:fixed;bottom:calc(var(--u)*.6);left:calc(var(--u)*1);font-size:calc(var(--u)*1.3);color:#ff9e8a}
+/* קרדיט למקורות הנתונים (תנאי הרישיון של Hebcal ו-Copernicus) – קטן ושקוף בפינה */
+#credit{position:fixed;bottom:calc(var(--u)*.25);right:calc(var(--u)*.8);z-index:4;font-size:calc(var(--u)*.85);opacity:.32;pointer-events:none;white-space:nowrap;letter-spacing:.02em}
 #live{display:none;position:fixed;inset:0;background:#000;z-index:52}#live iframe{width:100%;height:100%;border:0}
 #zoomBar{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--u)*1.2);padding:calc(var(--u)*.9) calc(var(--u)*2.4);border-radius:calc(var(--u)*1);background:linear-gradient(180deg,#f0cf7a,#d9a93f);color:#1a1405;font:800 calc(var(--u)*2.4) 'Heebo',sans-serif;box-shadow:0 0 calc(var(--u)*3) rgba(226,184,87,.45);z-index:40;white-space:nowrap}
 #rotHint{display:none;position:fixed;left:0;right:0;bottom:0;padding:14px 16px;background:rgba(10,23,48,.95);border-top:1px solid var(--gold);color:var(--gold2);font:600 16px 'Heebo',sans-serif;text-align:center;z-index:50}
@@ -380,6 +382,7 @@ body.th-pic.fr-v{background:#2a1d0e}
 </div></div>
 <div class="status" id="status"></div>
 <div class="status srv" id="srvWarn"></div>
+<div id="credit" dir="ltr"></div>
 <div class="status lrn" id="learnErr"></div>
 <div class="notice" id="notice"></div>
 <div id="demoNote" hidden>לא הוגדר בית כנסת – זהו מסך הדגמה · לפרטים: <b dir="ltr">052-8703357</b> · <b dir="ltr">052-5218805</b></div>
@@ -1745,6 +1748,7 @@ async function loadMsgs(){
   CFG = parseSettings(text); TZ = CFG.tz || 'Asia/Jerusalem';
   applyTheme(); document.body.classList.remove('boot');
   // השרת (Apps Script) ישן מהמסך – חלק מהאפשרויות לא יגיעו. מתריע בפינה עד שפורסים גרסה חדשה
+  $('credit').textContent = 'Zmanim: Hebcal.com' + (CFG.netzSrc === 'vis' && CFG.site ? ' · Sunrise horizon: Copernicus WorldDEM-30 © DLR e.V.' : '');
   $('srvWarn').textContent = (CFG.server || 0) < NEED_SERVER ? 'השרת לא מעודכן – יש להדביק את הקוד החדש ב־Apps Script ולפרוס "גרסה חדשה"' : '';
   if(CFG.sysVer && MY_VER && CFG.sysVer !== MY_VER){ location.replace('../?shul=' + encodeURIComponent(SHUL) + (SCREEN === 2 ? '&screen=2' : '')); return; }   // הוגדרה גרסה אחרת – עוברים אליה
   if(CFG.name) document.title = 'לוח זמנים – ' + CFG.name;
