@@ -261,7 +261,7 @@ body.th-pic .pstage{display:block}
 .pdays .d.sh{border-color:var(--pg);color:var(--pg2);background:rgba(255,255,255,.6)}
 .pdays .d.today{background:var(--pg2);color:#fff;border-color:var(--pg2);transform:none;box-shadow:none;flex-grow:0;font-size:calc(var(--u)*.95)}
 .nodays .pdays{display:none}
-.pmev{text-align:center;font-size:calc(var(--u)*1);color:var(--pm);font-weight:600;margin-top:calc(var(--u)*-.4)}
+.pmev{text-align:center;font-size:calc(var(--u)*1.35);color:var(--pm);font-weight:600;margin-top:calc(var(--u)*-.4);white-space:nowrap;overflow:hidden;line-height:1.25}
 .pmev:empty{display:none}
 .pmev b{color:var(--pg2)}
 .ptick{display:flex;align-items:stretch;height:calc(var(--u)*2.7);flex:none;background:rgba(255,255,255,.72);border:1px solid var(--pl);outline:1px solid rgba(168,118,28,.18);outline-offset:calc(var(--u)*.2)}
@@ -1406,6 +1406,8 @@ function picHeader(){
   $('pG').textContent = $('gdate').textContent;
   if($('pDays')._h !== $('days').innerHTML){ $('pDays')._h = $('days').innerHTML; $('pDays').innerHTML = $('days').innerHTML; }
   $('pMev').innerHTML = $('mev').innerHTML;
+  { const el = $('pMev'); el.style.fontSize = ''; let f = parseFloat(getComputedStyle(el).fontSize), k = 0;   // גדול יותר, אבל לא יוצא מהמסגרת
+    while(el.clientWidth && el.scrollWidth > el.clientWidth + 1 && k++ < 20){ f *= .95; el.style.fontSize = f + 'px'; } }
 }
 const PIC_TITLE = {zmanim:'זמני היום', prayers:'תפילות היום', learn:'לימוד יומי', tefila:'היום בתפילה', msgs:'הודעות'};
 const hallTag = h => h ? ` <i>${esc(h)}</i>` : '';
